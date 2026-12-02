@@ -55,6 +55,10 @@ namespace Selenium {
         internal static IDriverService StartService(WebDriver wd) {
             ExtendCapabilities(wd, false);
 
+            // Default: no chromedriver, the browser is driven over the DevTools Protocol.
+            if (!Core.Cdp.CdpService.DriverRequested(wd.Capabilities))
+                return new Core.Cdp.CdpService("chrome");
+
             var svc = new DriverService();
             svc.AddArgument("--port=" + svc.IPEndPoint.Port.ToString());
             svc.AddArgument("--silent");

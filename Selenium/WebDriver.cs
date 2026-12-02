@@ -249,7 +249,12 @@ namespace Selenium {
 
                 RegisterRunningObject();
 
-                _session = new RemoteSession(_service.Uri, true, this.timeouts);
+                var cdp = _service as Core.Cdp.CdpService;
+                if (cdp != null) {
+                    _session = new RemoteSession(cdp.CreateServer(this.timeouts.Server), true, this.timeouts);
+                } else {
+                    _session = new RemoteSession(_service.Uri, true, this.timeouts);
+                }
                 _session.Start(this.Capabilities);
 
                 if (!string.IsNullOrEmpty(baseUrl))

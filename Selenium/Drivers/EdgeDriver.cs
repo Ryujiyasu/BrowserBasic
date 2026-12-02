@@ -57,6 +57,13 @@ namespace Selenium {
             : base(BROWSER_NAME) { }
 
         internal static IDriverService StartService(WebDriver wd) {
+            // Default: no driver, Edge (Chromium) is driven over the DevTools Protocol
+            // with the same options as Chrome (AddArgument, SetPreference, SetBinary...).
+            if (!Core.Cdp.CdpService.DriverRequested(wd.Capabilities)) {
+                ChromeDriver.ExtendCapabilities(wd, false);
+                return new Core.Cdp.CdpService("msedge");
+            }
+
             ExtendCapabilities(wd, false);
 
             var svc = new DriverService();
