@@ -45,7 +45,7 @@ try {
     if (-not $ready) { throw "the page server did not start on port $Port" }
 
     $rows = @()
-    foreach ($macro in Get-ChildItem $work -Filter '[0-9]*.vbs' | Sort-Object Name) {
+    foreach ($macro in Get-ChildItem $work -Filter *.vbs | Where-Object Name -match '^\d' | Sort-Object Name) {
         $started = Get-Date
         $output = & cscript //nologo //T:120 $macro.FullName 2>&1 | Out-String
         $code = $LASTEXITCODE
