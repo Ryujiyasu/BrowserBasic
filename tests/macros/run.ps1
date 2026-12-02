@@ -47,8 +47,12 @@ try {
     $rows = @()
     foreach ($macro in Get-ChildItem $work -Filter *.vbs | Where-Object Name -match '^\d' | Sort-Object Name) {
         $started = Get-Date
-        $output = & cscript //nologo //T:120 $macro.FullName 2>&1 | Out-String
+        # cscript reports a script error on stderr; Windows PowerShell turns
+        # that into an error record, which must not stop the run.
+        $ErrorActionPreference = 'Continue'
+        $output = & cscript //nologo //T:120 $macro.FullName 2>&1 | ForEach-Object { "$_" } | Out-String
         $code = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
         $seconds = [math]::Round(((Get-Date) - $started).TotalSeconds, 1)
         $pass = ([regex]::Matches($output, '(?m)^PASS ')).Count
         $fail = ([regex]::Matches($output, '(?m)^FAIL ')).Count
