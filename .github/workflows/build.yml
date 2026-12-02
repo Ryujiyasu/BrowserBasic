@@ -68,7 +68,8 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item "$env:ChromeWebDriver\chromedriver.exe" Selenium\bin\Release\
-          & (Get-Command chrome -ErrorAction SilentlyContinue).Source --version 2>$null
+          $chrome = Get-ChildItem 'C:\Program Files\Google\Chrome\Application\chrome.exe', 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($chrome) { Write-Host "Chrome $($chrome.VersionInfo.ProductVersion)" }
           & Selenium\bin\Release\chromedriver.exe --version
           powershell -NoProfile -File tests\macros\run.ps1 -Browser chrome -Headless -Out corpus-chromedriver
 
