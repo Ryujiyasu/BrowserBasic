@@ -67,5 +67,8 @@ Sub Finish(driver)
     On Error Resume Next
     driver.Quit
     On Error GoTo 0
+    ' cscript exits 0 even when a script error kills the macro, so the runner
+    ' counts a macro as finished only if it reaches this line.
+    WScript.Echo "DONE"
     If Failures > 0 Then WScript.Quit 1 Else WScript.Quit 0
 End Sub

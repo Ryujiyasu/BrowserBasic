@@ -19,6 +19,8 @@ param(
 $ErrorActionPreference = 'Stop'
 
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
+# Macros write files there and hand the paths to the browser, which wants them absolute.
+$Out = (Resolve-Path $Out).Path
 $work = Join-Path $Out 'utf16'
 New-Item -ItemType Directory -Force -Path $work | Out-Null
 
@@ -56,7 +58,8 @@ try {
         $seconds = [math]::Round(((Get-Date) - $started).TotalSeconds, 1)
         $pass = ([regex]::Matches($output, '(?m)^PASS ')).Count
         $fail = ([regex]::Matches($output, '(?m)^FAIL ')).Count
-        $status = if ($code -eq 0 -and $fail -eq 0) { 'pass' } else { 'fail' }
+        $done = $output -match '(?m)^DONE\s*$'
+        $status = if ($done -and $code -eq 0 -and $fail -eq 0) { 'pass' } elseif ($done) { 'fail' } else { 'error' }
         Write-Host "== $($macro.BaseName): $status (exit $code, $pass passed, $fail failed, ${seconds}s)"
         Write-Host $output.TrimEnd()
         $output | Set-Content -Encoding UTF8 (Join-Path $Out "$($macro.BaseName).log")
