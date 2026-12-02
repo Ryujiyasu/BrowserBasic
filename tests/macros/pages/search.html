@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>商品検索</title></head>
+<body>
+<form action="search.html" method="get"><input id="q" name="q" type="search"></form>
+<ul id="results"></ul>
+<script>
+  const items = ['りんご ジュース', 'りんご ジャム', 'みかん ゼリー', 'りんご 酢', 'ぶどう ジュース'];
+  const q = new URLSearchParams(location.search).get('q') || '';
+  document.getElementById('q').value = q;
+  if (q) for (const name of items.filter(i => i.includes(q))) {
+    const li = document.createElement('li');
+    li.className = 'result';
+    li.innerHTML = `<a href="item.html?name=${encodeURIComponent(name)}">${name}</a>`;
+    document.getElementById('results').append(li);
+  }
+</script>
+</body></html>

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>読み込み待ち</title></head>
+<body>
+<p id="status">読み込み中…</p>
+<script>
+  setTimeout(() => {
+    const p = document.createElement('p');
+    p.id = 'late';
+    p.textContent = '集計が完了しました';
+    document.body.append(p);
+    document.getElementById('status').style.display = 'none';
+  }, 1500);
+</script>
+</body></html>

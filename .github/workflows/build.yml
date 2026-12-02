@@ -52,6 +52,27 @@ jobs:
           }
           Write-Host "COM surface identical to 2.0.9.0: $((Get-Content surface-new.txt).Count) lines"
 
+      # The macro corpus (tests/macros) run the 2.0.9.0 way, through
+      # chromedriver, to record what the corpus does on the original
+      # transport. It is informational until the CDP transport lands; then the
+      # same corpus becomes its acceptance test.
+      - name: Register for COM
+        shell: pwsh
+        run: |
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\RegAsm.exe" /nologo /codebase /tlb Selenium\bin\Release\Selenium.dll
+          & "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\RegAsm.exe" /nologo /codebase Selenium\bin\Release\Selenium.dll
+
+      - name: Macro corpus through chromedriver (baseline)
+        id: corpus
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Copy-Item "$env:ChromeWebDriver\chromedriver.exe" Selenium\bin\Release\
+          $chrome = Get-ChildItem 'C:\Program Files\Google\Chrome\Application\chrome.exe', 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($chrome) { Write-Host "Chrome $($chrome.VersionInfo.ProductVersion)" }
+          & Selenium\bin\Release\chromedriver.exe --version
+          powershell -NoProfile -File tests\macros\run.ps1 -Browser chrome -Headless -Out corpus-chromedriver
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -60,3 +81,5 @@ jobs:
             Selenium/bin/Release/Selenium.dll
             Selenium/bin/Release/Selenium.tlb
             surface-*.txt
+            corpus-chromedriver/*.log
+            corpus-chromedriver/summary.md

@@ -1,0 +1,65 @@
+# Macro corpus
+
+These are stand-ins for what real SeleniumBasic macros do. They are used to check, milestone by milestone, that existing macros keep working unchanged.
+
+## Where they come from
+
+On 2026-12-03 we looked at 57 real macros: 19 GitHub repositories and 38 Qiita articles. We tallied which members they use; the table is in the "優先順位" section of `CLAUDE.md`. Each macro here reproduces one of those common patterns, written from scratch:
+
+- the login form;
+- search and read the results;
+- read a table into an array;
+- pick from drop-downs;
+- wait for something that appears late;
+- frames, windows and dialogs;
+- JavaScript, screenshots, options before Start, missing elements, page navigation, uploads.
+
+No code was copied from the sources, because their licences vary. Everything in this folder is BSD-3-Clause.
+
+The pages they open are in `pages/` and are served locally. **No macro touches an outside site.**
+
+| Macro | Pattern | Members |
+|---|---|---|
+| 01_login | log in and read the message | Start, Get, FindElementById/ByName, SendKeys, Click, Text, Title |
+| 02_search_enter | type, press Enter, read every result | Keys.Enter, FindElementsByXPath/ByCss, Count, Item, Url |
+| 03_scrape_table | table rows into an array | FindElementsByCss/ByTag, FindElementByXPath |
+| 04_form_select | fill a form and send it | Clear, AsSelect.SelectByText/Value/Index, IsSelected, Submit |
+| 05_wait_delayed | wait for late content | Find with timeout, Wait, IsElementPresent + By, WaitDisplayed |
+| 06_frame | work inside an iframe | SwitchToFrame (name, index), SwitchToDefaultContent |
+| 07_window | a link opens a second window | Windows.Count, SwitchToNextWindow, Close, SwitchToPreviousWindow |
+| 08_script | run JavaScript | ExecuteScript with values, arguments and an element |
+| 09_screenshot | save a screenshot | TakeScreenshot.SaveAs |
+| 10_options | set the browser up before Start | AddArgument, SetPreference |
+| 11_attributes | read attributes and states | Attribute, Value, IsDisplayed, IsEnabled, ByLinkText, ByClass, TagName |
+| 12_alert | answer alert and confirm | SwitchToAlert, Text, Accept, Dismiss |
+| 13_errors | what a missing element does | raise:=False → Nothing; Err.Number (printed as NOTE) |
+| 14_navigation | move between pages | GoBack, GoForward, Refresh, Url |
+| 15_upload | choose a file to upload | SendKeys of a path into input[type=file] |
+
+## Running
+
+```powershell
+# Once, as administrator: register the build for COM (both bitnesses)
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\RegAsm.exe" /codebase /tlb Selenium\bin\Release\Selenium.dll
+& "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\RegAsm.exe" /codebase Selenium\bin\Release\Selenium.dll
+
+powershell -File tests\macros\run.ps1 -Browser chrome -Headless
+```
+
+Results go to `tests/macros/results/`:
+- one log per macro;
+- `summary.md`.
+
+A macro passes when it exits 0 and prints no `FAIL` line. `NOTE` lines record values worth keeping the same, such as the error number for a missing element. Compare them between the chromedriver baseline and the CDP build.
+
+The sources are UTF-8. `run.ps1` hands cscript UTF-16 copies of them.
+
+## Excel
+
+`excel/CorpusExcel.bas` covers what only Excel can show: `AsTable.ToExcel` and `WebElements.Text.ToExcel` into a sheet. CI has no Excel, so run it by hand on a Windows PC with Excel:
+
+1. Import the module in the VBE.
+2. Set a reference to "Selenium Type Library".
+3. Run `RunAll` with the pages served as above.
+
+The file is saved in Shift_JIS (CP932) so that the VBE imports it as is.

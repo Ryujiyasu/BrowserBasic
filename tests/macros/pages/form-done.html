@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>受付完了</title></head>
+<body><pre id="echo"></pre>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById('echo').textContent =
+    ['name', 'dept', 'kind', 'agree'].map(k => `${k}=${q.get(k) ?? ''}`).join(';');
+</script>
+</body></html>
