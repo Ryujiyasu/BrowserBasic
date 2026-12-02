@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>申請フォーム</title></head>
+<body>
+<form id="apply" action="form-done.html" method="get">
+  <input id="name" name="name" value="初期値">
+  <select id="dept" name="dept">
+    <option value="">選択してください</option>
+    <option value="sales">営業部</option>
+    <option value="dev">開発部</option>
+    <option value="hr">人事部</option>
+  </select>
+  <select id="kind" name="kind">
+    <option value="a">出張</option><option value="b">研修</option><option value="c">その他</option>
+  </select>
+  <label><input id="agree" name="agree" type="checkbox" value="yes">同意する</label>
+  <input id="send" type="submit" value="送信">
+</form>
+</body></html>

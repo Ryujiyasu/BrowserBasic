@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>ようこそ</title></head>
+<body>
+<p id="message"></p>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById('message').textContent =
+    q.get('password') === 'secret' ? `ようこそ ${q.get('userid')} さん` : 'ログインに失敗しました';
+</script>
+</body></html>

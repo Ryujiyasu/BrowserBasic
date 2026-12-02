@@ -11,3 +11,4 @@ Xlbin
 *.user
 *.xlt
 *.xls
+tests/macros/results/
