@@ -46,6 +46,14 @@ The pages they open are in `pages/` and are served locally. **No macro touches a
 powershell -File tests\macros\run.ps1 -Browser chrome -Headless
 ```
 
+Without administrator rights, register for the current user instead (HKCU, both bitnesses, type libraries included; `-Export` keeps a copy of the registration it replaces):
+
+```powershell
+powershell -File tools\register-user.ps1 -Export saved.reg -Dll Selenium\bin\Release\Selenium.dll
+```
+
+Chrome and Edge are driven without chromedriver by default. `SELENIUMBASIC_DRIVER=chromedriver` in the environment brings the driver back (the baseline run in CI uses it). `-Require <regex>` makes only the matching macros decide the exit code.
+
 Results go to `tests/macros/results/`:
 - one log per macro;
 - `summary.md`.
