@@ -50,6 +50,9 @@ driver.Quit
 ## 対応範囲
 
 - **Chrome と Edge** に対応します。Firefox・IE・Opera・PhantomJS には手を入れていません
+  - IE と PhantomJS はブラウザ自体の提供が終わっています。headless で動かしたいときは Chrome に `AddArgument "--headless=new"` を
+  - Firefox 用に書かれたマクロ（本家の Examples の多く）は、`FirefoxDriver` を `ChromeDriver` か `EdgeDriver` に書き換えれば動くことがほとんどです。
+    2.0.9.0 の FirefoxDriver は今の Firefox ではもともと動きません
 - 既に開いている Chrome への接続（`SetCapability "debuggerAddress", "127.0.0.1:9222"`）にも対応します
 - 互換の確かめ方と結果は [tests/macros/README.md](tests/macros/README.md) にあります。
   実際のマクロでよく使われる操作を VBScript / Excel マクロで再現し、元の 2.0.9.0 + chromedriver と結果を突き合わせています

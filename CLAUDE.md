@@ -13,7 +13,9 @@
 
 ## やらないこと
 
-- IE / PhantomJS / Opera ドライバの保守（ブラウザ自体が終了。コードは残してよいが手を入れない）
+- IE / PhantomJS ドライバの保守（ブラウザ自体が終了。コードは残してよいが手を入れない）
+- Firefox 対応（2.0.9.0 の FirefoxDriver は古い拡張方式で今の Firefox ではすでに動かない。Firefox は DevTools Protocol をやめ WebDriver BiDi に移ったので、対応するなら別の翻訳器が要る。2026-12-04 決定：今はやらない）
+- Opera は Chromium 系なので CdpServer に起動場所を足せば動く見込みだが、利用者がほぼいないため後回し（2026-12-04 決定）
 - 新しい独自 API の追加。互換が最優先で、便利機能は後回し
 - Excel や Office 本体への依存（テストは Excel なしで回す）
 
