@@ -102,6 +102,10 @@ If Err.Number <> 0 Then Failed "accept after"
 v = driver.Title
 If Err.Number <> 0 Then Failed "title after" Else Value "title after", v
 
+' A page the server answers with 404.
+driver.Get BaseUrl() & "missing-page.html"
+If Err.Number <> 0 Then Failed "get 404" Else Value "get 404", driver.Url & " " & driver.Title
+
 ' A page that cannot be reached.
 driver.Get "http://127.0.0.1:65001/"
 If Err.Number <> 0 Then Failed "get unreachable" Else Value "get unreachable", driver.Url
