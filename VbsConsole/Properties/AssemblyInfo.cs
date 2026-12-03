@@ -8,9 +8,9 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("ScriptRunner")]
 [assembly: AssemblyDescription("Vbs script runner")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("Florent BREHERET")]
-[assembly: AssemblyProduct("ScriptRunner")]
-[assembly: AssemblyCopyright("Copyright © Florent BREHERET 2014")]
+[assembly: AssemblyCompany("BrowserBasic contributors")]
+[assembly: AssemblyProduct("BrowserBasic")]
+[assembly: AssemblyCopyright("Copyright © 2014 Florent BREHERET, 2026 BrowserBasic contributors")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
