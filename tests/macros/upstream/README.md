@@ -59,6 +59,17 @@ powershell -File tests\macros\upstream\run.ps1 -Only 'usage_window\.'   # a subs
 
 A procedure that does not return within `-TimeoutSec` (90 by default) is ended by closing Excel. The next procedure then gets a fresh Excel.
 
+**How a procedure is called:** each module gets one function, `UpstreamRunOne`, added at its end. It calls the module's procedures by name, directly, under `On Error`.
+- It does not use `Application.Run`. An error raised in a procedure started by `Application.Run` is not caught by the caller's `On Error`: VBA stops there, in a dialog nobody sees in a hidden Excel, and the run could only report a timeout.
+- Checked in Excel 16 on 2026-12-04:
+  - `Err.Raise` in a Public Sub, `Err.Raise` in a Private Sub and a division by zero all stopped there.
+  - Called directly, they came back as `FAIL 1234 ...` and `FAIL 11 ...`.
+- What is left as a timeout is a procedure that really does not return, or that stops on a `Debug.Assert`.
+
+**Between procedures:**
+- Browsers stay open while the next procedure is in the same module. `browsers_static` keeps one driver for three procedures.
+- Browsers are stopped when the module changes.
+
 **Browser processes:** the runner stops only the browser and driver processes that started during the run. Browsers that were already open are left alone.
 
 **Baseline:** run it twice, once with the released 2.0.9.0 (and a matching chromedriver) registered and once with this build. Compare the two `summary.md` files. A procedure that fails on 2.0.9.0 too says something about the example, not about BrowserBasic.
