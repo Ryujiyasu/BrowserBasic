@@ -1,1 +1,2 @@
 tests/macros/excel/*.bas -text
+tests/macros/upstream/*.bas -text

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- Stand-in for a page that Examples/Excel/Examples.xlsm visits: only what its macros touch. -->
+<html lang="en"><head><meta charset="utf-8"><title>HTML5 Demo: Simple Drag and Drop any element</title></head>
+<body>
+<div id="drop" style="width:300px;height:100px;border:1px solid #999"></div>
+<script>
+var drop = document.getElementById('drop');
+drop.addEventListener('dragover', function (e) { e.preventDefault(); });
+drop.addEventListener('dragenter', function (e) { e.preventDefault(); });
+drop.addEventListener('drop', function (e) {
+  e.preventDefault();
+  var types = e.dataTransfer.types;
+  drop.textContent = types.length ? e.dataTransfer.getData(types[0]) : '';
+});
+</script>
+</body></html>

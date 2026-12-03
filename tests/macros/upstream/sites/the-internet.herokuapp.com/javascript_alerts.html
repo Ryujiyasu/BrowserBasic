@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!-- Stand-in for a page that Examples/Excel/Examples.xlsm visits: only what its macros touch. -->
+<html lang="en"><head><meta charset="utf-8"><title>The Internet</title></head>
+<body>
+<div id="content" class="large-12 columns">
+  <div class="example">
+    <h3>JavaScript Alerts</h3>
+    <ul>
+      <li><button onclick="jsAlert()">Click for JS Alert</button></li>
+      <li><button onclick="jsConfirm()">Click for JS Confirm</button></li>
+      <li><button onclick="jsPrompt()">Click for JS Prompt</button></li>
+    </ul>
+    <h4>Result:</h4><p id="result"></p>
+  </div>
+</div>
+<script>
+function show(t) { document.getElementById('result').textContent = t; }
+function jsAlert() { alert('I am a JS Alert'); show('You successfully clicked an alert'); }
+function jsConfirm() { show('You clicked: ' + (confirm('I am a JS Confirm') ? 'Ok' : 'Cancel')); }
+function jsPrompt() { show('You entered: ' + prompt('I am a JS prompt')); }
+</script>
+</body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- Stand-in for a page that Examples/Excel/Examples.xlsm visits: only what its macros touch. -->
+<html lang="en"><head><meta charset="utf-8"><title>HTML5 Demo: File API</title></head>
+<body>
+<div id="holder" style="width:300px;height:300px;border:5px dashed #ccc"></div>
+<p id="status">File API &amp; FileReader available</p>
+<script>
+var holder = document.getElementById('holder');
+holder.ondragover = function () { return false; };
+holder.ondrop = function (e) {
+  e.preventDefault();
+  var file = e.dataTransfer.files[0];
+  document.getElementById('status').textContent = file ? 'dropped ' + file.name : 'nothing dropped';
+  return false;
+};
+</script>
+</body></html>

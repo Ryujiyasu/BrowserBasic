@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- Stand-in for a page that Examples/Excel/Examples.xlsm visits: only what its macros touch. -->
+<html lang="en"><head><meta charset="utf-8"><title>Amazon.com: drum carrot, page 2</title></head>
+<body>
+<div id="centerBelowPlusspacer">Loading...</div>
+<ul id="s-results-list-atf">
+  <li><a class="a-link-normal s-access-detail-page" href="/dp/21">Carrot drum, result 1 of page 2</a></li>
+  <li><a class="a-link-normal s-access-detail-page" href="/dp/22">Carrot drum, result 2 of page 2</a></li>
+  <li><a class="a-link-normal s-access-detail-page" href="/dp/23">Carrot drum, result 3 of page 2</a></li>
+</ul>
+<span id="pagnNextLink"><a id="pagnNextString" href="/s/results3">Next Page</a></span>
+<script>
+// The real page shows a loading bar while results load; the macro waits for it to go.
+setTimeout(function () { var s = document.getElementById('centerBelowPlusspacer'); s.parentNode.removeChild(s); }, 300);
+</script>
+</body></html>

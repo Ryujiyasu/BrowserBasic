@@ -39,6 +39,10 @@ The pages they open are in `pages/` and are served locally. **No macro touches a
 | 16_actions_window | window size, mouse and keyboard actions, script timeouts, a table | Window.SetSize/Size/Maximize, Actions (Click, ClickDouble, ClickContext, DragAndDrop, KeyDown/KeyUp), Keyboard.SendKeys, Timeouts.Script, ExecuteAsyncScript, AsTable.Data |
 | 17_session_state | what else a macro reads from the page | Manage.AddCookie/Cookies/DeleteCookieByName/DeleteAllCookies, Manage.StorageLocal, PageSource, ActiveElement, Location, Size, CssValue, Equals, SwitchToParentFrame |
 
+## The author's own examples
+
+`upstream/` runs the example workbook that SeleniumBasic's author shipped, `Examples/Excel/Examples.xlsm`, in Excel. It runs 66 of its 96 procedures against local stand-ins of the sites they visit. Only the URLs, the driver class and the author's `Debug.Assert 0` stops are changed. This is the real-macro check of milestone 4; see `upstream/README.md`.
+
 ## Running
 
 ```powershell

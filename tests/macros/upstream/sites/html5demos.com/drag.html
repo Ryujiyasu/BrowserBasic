@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Stand-in for a page that Examples/Excel/Examples.xlsm visits: only what its macros touch. -->
+<html lang="en"><head><meta charset="utf-8"><title>HTML5 Demo: Drag and drop</title></head>
+<body>
+<ul>
+  <li><a id="one" href="#" draggable="true">one</a></li>
+  <li><a id="two" href="#" draggable="true">two</a></li>
+  <li><a id="three" href="#" draggable="true">three</a></li>
+</ul>
+<div id="bin" style="width:200px;height:200px;border:1px solid #999">bin</div>
+<script>
+var links = document.querySelectorAll('[draggable]');
+for (var i = 0; i < links.length; i++) {
+  links[i].addEventListener('dragstart', function (e) {
+    e.dataTransfer.effectAllowed = 'copy';
+    e.dataTransfer.setData('Text', this.id);
+  });
+}
+var bin = document.getElementById('bin');
+bin.addEventListener('dragover', function (e) { e.preventDefault(); });
+bin.addEventListener('dragenter', function (e) { e.preventDefault(); });
+bin.addEventListener('drop', function (e) {
+  e.preventDefault();
+  var el = document.getElementById(e.dataTransfer.getData('Text'));
+  if (el) el.parentNode.removeChild(el);
+});
+</script>
+</body></html>
