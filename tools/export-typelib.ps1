@@ -12,7 +12,7 @@
 .EXAMPLE
   powershell -File tools\export-typelib.ps1 -Dll Selenium\bin\Release\Selenium.dll
 #>
-# Copyright (c) 2026, the SeleniumBasic fork contributors. BSD-3-Clause (see LICENSE.txt).
+# Copyright (c) 2026, the BrowserBasic contributors. BSD-3-Clause (see LICENSE.txt).
 param(
     [Parameter(Mandatory = $true)][string]$Dll,
     [ValidateSet('', '32', '64')][string]$Bits = ''

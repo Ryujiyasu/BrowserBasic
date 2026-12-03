@@ -9,7 +9,7 @@ Macros from Qiita or blogs are **not** copied into this repository. Code posted 
 `run.ps1` copies the workbook and makes the replacements in `substitutions.tsv` in the copy's modules and sheet cells:
 
 - **URLs:** each site the macros visit becomes a local stand-in on its own port (8801–8810). Each site keeps its own origin, so relative `Get "/intl/en/about/"` and `baseUrl` still work. The cookie domain that `Handle_Cookies` asserts becomes `localhost`.
-- **Driver class:** `FirefoxDriver` and `IEDriver` become `ChromeDriver`, or `EdgeDriver` in an Edge run. Most examples were written for Firefox, which this fork does not drive.
+- **Driver class:** `FirefoxDriver` and `IEDriver` become `ChromeDriver`, or `EdgeDriver` in an Edge run. Most examples were written for Firefox, which BrowserBasic does not drive.
 - **`Debug.Assert 0`:** these are the author's stops for looking at the browser. They would hang an unattended run, so they are commented out. `Debug.Assert` lines that test a value are kept.
 
 The modules that were changed are written to `results/modules/` before and after the replacements, so the run can be checked against the workbook.
@@ -61,4 +61,4 @@ A procedure that does not return within `-TimeoutSec` (90 by default) is ended b
 
 **Browser processes:** the runner stops only the browser and driver processes that started during the run. Browsers that were already open are left alone.
 
-**Baseline:** run it twice, once with the released 2.0.9.0 (and a matching chromedriver) registered and once with this build. Compare the two `summary.md` files. A procedure that fails on 2.0.9.0 too says something about the example, not about this fork.
+**Baseline:** run it twice, once with the released 2.0.9.0 (and a matching chromedriver) registered and once with this build. Compare the two `summary.md` files. A procedure that fails on 2.0.9.0 too says something about the example, not about BrowserBasic.

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, the SeleniumBasic fork contributors. BSD-3-Clause (see LICENSE.txt).
+# Copyright (c) 2026, the BrowserBasic contributors. BSD-3-Clause (see LICENSE.txt).
 #
 # Writes the COM surface of a Selenium.dll as sorted text, so two builds can be
 # diffed: the type library id and version, every COM-visible class (CLSID,

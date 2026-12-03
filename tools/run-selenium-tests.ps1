@@ -18,7 +18,7 @@
   powershell -File tools\run-selenium-tests.ps1
   powershell -File tools\run-selenium-tests.ps1 -Browser Chrome -Out nunit-chrome.xml
 #>
-# Copyright (c) 2026, the SeleniumBasic fork contributors. BSD-3-Clause (see LICENSE.txt).
+# Copyright (c) 2026, the BrowserBasic contributors. BSD-3-Clause (see LICENSE.txt).
 param(
     [string]$Browser = 'Chrome',
     [string]$Out = 'nunit-result.xml',

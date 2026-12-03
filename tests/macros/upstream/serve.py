@@ -1,4 +1,4 @@
-# Copyright (c) 2026, the SeleniumBasic fork contributors. BSD-3-Clause (see LICENSE.txt).
+# Copyright (c) 2026, the BrowserBasic contributors. BSD-3-Clause (see LICENSE.txt).
 #
 # Serves the stand-ins for the sites that Examples/Excel/Examples.xlsm visits,
 # one local port per site, so that a macro's relative URLs ("/intl/en/about/")
