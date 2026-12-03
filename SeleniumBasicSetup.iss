@@ -1,4 +1,4 @@
-﻿; Installer of the driverless build, for the current user without administrator
+﻿; Installer of BrowserBasic (the driverless build), for the current user without administrator
 ; rights (PrivilegesRequired=lowest). Build it with tools\build-setup.ps1.
 ;
 ; Compared with the 2.0.9.0 installer:
@@ -20,21 +20,23 @@
 #define ASSEMBLY_PATH BinDir + "\Selenium.dll"
 #define ASSEMBLY_VERSION GetVersionNumbersString(ASSEMBLY_PATH)
 
-; The product name is not decided yet; it must not be "Selenium" alone.
+; The product name (decided 2026-12-04). It runs SeleniumBasic macros
+; unchanged, but is not Selenium: the ProgIDs and the type library keep their
+; Selenium names for compatibility, the product does not.
 #ifndef AppLongName
-  #define AppLongName "Driverless Basic (working name)"
+  #define AppLongName "BrowserBasic"
 #endif
 #ifndef AppVersion
   #define AppVersion ASSEMBLY_VERSION
 #endif
 #define AppID "{{F1B845D3-D89F-483A-AD0B-9C486CB2BDA1}"
 #define OriginalAppID "{{0277FC34-FD1B-4616-BB19-1FDB7381B291}"
-#define AppPublisher "SeleniumBasic fork contributors"
+#define AppPublisher "BrowserBasic contributors"
 #define AppURL "https://github.com/Ryujiyasu/SeleniumBasic"
 ; The folder of 2.0.9.0, where macros and how-tos expect the files.
 #define AppFolder "SeleniumBasic"
 #ifndef OutputBaseName
-  #define OutputBaseName "SeleniumBasic-driverless-" + AppVersion
+  #define OutputBaseName "BrowserBasic-" + AppVersion
 #endif
 
 [Setup]
