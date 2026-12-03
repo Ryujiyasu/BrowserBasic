@@ -89,7 +89,35 @@ function Open-Book {
             if ($new -ne $cell.Value2) { $cell.Value2 = $new }
         }
     }
-    [void]$wb.VBProject.VBComponents.Import((Join-Path $PSScriptRoot 'UpstreamRunner.bas'))
+    # Each module that holds procedures to run gets one function at its end
+    # that calls them by name, directly. Not Application.Run: an error raised
+    # in a procedure started by Application.Run is not caught by the caller's
+    # On Error. VBA stops in it (a dialog, unseen in a hidden Excel) and the
+    # run could only report a timeout. A direct call returns the error to the
+    # handler. It also reaches Private procedures, from inside their module.
+    # The macros' own lines are not touched.
+    foreach ($group in ($toRun | Group-Object { ($_.Name -split '\.', 2)[0] })) {
+        $cases = ($group.Group | ForEach-Object {
+            $sub = ($_.Name -split '\.', 2)[1]
+            "        Case ""$sub"": $sub"
+        }) -join "`r`n"
+        $module = $wb.VBProject.VBComponents.Item($group.Name).CodeModule
+        $module.InsertLines($module.CountOfLines + 1, @"
+
+Public Function UpstreamRunOne(ByVal procedure As String) As String
+    On Error GoTo Failed
+    ThisWorkbook.Worksheets(1).Activate
+    Select Case procedure
+$cases
+        Case Else: Err.Raise 5, , "UpstreamRunOne: unknown procedure " & procedure
+    End Select
+    UpstreamRunOne = "PASS"
+    Exit Function
+Failed:
+    UpstreamRunOne = "FAIL " & Err.Number & " " & Replace(Replace(Err.Description, vbCr, " "), vbLf, " ")
+End Function
+"@)
+    }
     return @{ Reference = $ref.FullPath; Changed = $changed }
 }
 function Close-Book {
@@ -130,7 +158,8 @@ try {
     Write-Host "Excel $($xl.Version), Selenium Type Library -> $($opened.Reference)"
     Write-Host "Modules with replacements: $($opened.Changed -join ', ')"
 
-    foreach ($proc in $toRun) {
+    for ($i = 0; $i -lt $toRun.Count; $i++) {
+        $proc = $toRun[$i]
         if (-not $xl) { [void](Open-Book) }
         $debugBrowser = $null
         if ($proc.Name -eq 'browsers_debug.Connect_To_Chrome') {
@@ -145,7 +174,7 @@ try {
             -ArgumentList $excelPid, $TimeoutSec
         $started = Get-Date
         try {
-            $result = [string]$xl.Run('RunOne', $proc.Name)
+            $result = [string]$xl.Run(($proc.Name -split '\.', 2)[0] + '.UpstreamRunOne', ($proc.Name -split '\.', 2)[1])
         } catch {
             $result = if ((Get-Job -Id $watchdog.Id).State -eq 'Completed') { "TIMEOUT after ${TimeoutSec}s" } else { "ERROR $($_.Exception.Message)" }
             Close-Book
@@ -153,7 +182,13 @@ try {
         Stop-Job $watchdog -ErrorAction SilentlyContinue; Remove-Job $watchdog -Force -ErrorAction SilentlyContinue
         $seconds = [math]::Round(((Get-Date) - $started).TotalSeconds, 1)
         if ($debugBrowser) { Stop-Process -Id $debugBrowser.Id -Force -ErrorAction SilentlyContinue }
-        Stop-NewBrowsers
+        # Browsers stay open while the next procedure is in the same module:
+        # a module may keep one driver for several procedures (browsers_static).
+        # Local drivers are released, and their browsers closed, when the
+        # procedure returns.
+        $module = ($proc.Name -split '\.', 2)[0]
+        $next = if ($i + 1 -lt $toRun.Count) { ($toRun[$i + 1].Name -split '\.', 2)[0] } else { '' }
+        if (-not $xl -or $next -ne $module) { Stop-NewBrowsers }
         $status = ($result -split ' ', 2)[0].ToLower()
         $detail = if ($result -match ' ') { ($result -split ' ', 2)[1] } else { '' }
         Write-Host ("{0,-55} {1,-7} {2,6}s {3}" -f $proc.Name, $status, $seconds, $detail)
