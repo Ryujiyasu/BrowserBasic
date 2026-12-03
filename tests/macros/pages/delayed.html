@@ -3,12 +3,12 @@
 <body>
 <p id="status">読み込み中…</p>
 <script>
-  setTimeout(() => {
-    const p = document.createElement('p');
+  setTimeout(function() {
+    var p = document.createElement('p');
     p.id = 'late';
     p.textContent = '集計が完了しました';
-    document.body.append(p);
+    document.body.appendChild(p);
     document.getElementById('status').style.display = 'none';
-  }, 1500);
+  }, 3000);
 </script>
 </body></html>

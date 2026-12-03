@@ -2,8 +2,16 @@
 <html lang="ja"><head><meta charset="utf-8"><title>受付完了</title></head>
 <body><pre id="echo"></pre>
 <script>
-  const q = new URLSearchParams(location.search);
+  function param(name) {
+    var pairs = location.search.substring(1).split('&');
+    for (var i = 0; i < pairs.length; i++) {
+      var kv = pairs[i].split('=');
+      if (decodeURIComponent(kv[0]) === name)
+        return decodeURIComponent((kv[1] || '').split('+').join(' '));
+    }
+    return null;
+  }
   document.getElementById('echo').textContent =
-    ['name', 'dept', 'kind', 'agree'].map(k => `${k}=${q.get(k) ?? ''}`).join(';');
+    ['name', 'dept', 'kind', 'agree'].map(function(k) { return k + '=' + (param(k) === null ? '' : param(k)); }).join(';');
 </script>
 </body></html>

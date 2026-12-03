@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>probe</title>
+<style>
+  body { margin: 0; }
+  #frac { position: absolute; left: 10.5px; top: 20.4px; width: 30.6px; height: 10.5px; background: #ccc; }
+  #frac2 { position: absolute; left: 10.4px; top: 40.6px; width: 30px; height: 10px; background: #ccc; }
+  #clip { position: absolute; left: 0; top: 80px; width: 50px; height: 20px; overflow: hidden; }
+  #clipped { position: absolute; left: 100px; top: 0; width: 20px; height: 20px; }
+  #zero { width: 0; height: 0; overflow: hidden; }
+  #r1 { position: absolute; left: 11.5px; top: 12.5px; width: 11.5px; height: 12.5px; }
+  #r2 { position: absolute; left: 13.25px; top: 14.75px; width: 13.25px; height: 14.75px; }
+  #low { position: absolute; left: 5px; top: 3000px; }
+</style></head>
+<body>
+<div id="frac">a</div>
+<div id="frac2">b</div>
+<div id="clip"><span id="clipped">clipped</span></div>
+<div id="zero"><span id="inzero">zero</span></div>
+<div id="opaque" style="position:absolute;top:120px;opacity:0">transparent</div>
+<div id="vis" style="position:absolute;top:140px;visibility:hidden">hidden</div>
+<div id="plain" style="position:absolute;top:160px">plain</div>
+<p id="spaces" style="position:absolute;top:200px">  two   spaces&nbsp;&nbsp;nbsp
+ newline <span style="display:none">gone</span><b>bold</b>	tab </p>
+<pre id="pre" style="position:absolute;top:260px">pre   kept
+  line2  </pre>
+<input id="text" style="position:absolute;top:320px" value="v">
+<input id="check" type="checkbox" checked style="position:absolute;top:340px">
+<div id="r1"></div>
+<div id="r2"></div>
+<div id="low">low</div>
+</body></html>

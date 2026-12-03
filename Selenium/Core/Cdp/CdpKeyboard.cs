@@ -13,6 +13,23 @@ namespace Selenium.Core.Cdp {
 
         const int MOD_ALT = 1, MOD_CTRL = 2, MOD_META = 4, MOD_SHIFT = 8;
 
+        // A US keyboard: each character of UNSHIFTED gives the one below it in
+        // SHIFTED with Shift down.
+        const string UNSHIFTED = "`1234567890-=[]\\;',./";
+        const string SHIFTED   = "~!@#$%^&*()_+{}|:\"<>?";
+
+        // The punctuation keys of a US keyboard, unshifted and shifted, with
+        // their key codes.
+        const string PUNCTUATION = "`-=[]\\;',./~_+{}|:\"<>?";
+        static readonly int[] PUNCTUATION_VK = {
+            192, 189, 187, 219, 221, 220, 186, 222, 188, 190, 191,
+            192, 189, 187, 219, 221, 220, 186, 222, 188, 190, 191 };
+        static readonly string[] PUNCTUATION_CODE = {
+            "Backquote", "Minus", "Equal", "BracketLeft", "BracketRight", "Backslash",
+            "Semicolon", "Quote", "Comma", "Period", "Slash",
+            "Backquote", "Minus", "Equal", "BracketLeft", "BracketRight", "Backslash",
+            "Semicolon", "Quote", "Comma", "Period", "Slash" };
+
         struct KeyDef {
             public string Key, Code, Text;
             public int VirtualKey, Location;
@@ -29,7 +46,17 @@ namespace Selenium.Core.Cdp {
             _call = call;
         }
 
-        public void Type(string text) {
+        /// <summary>Modifiers held down, as Input.dispatchMouseEvent wants them.</summary>
+        public int Modifiers {
+            get { return _modifiers; }
+        }
+
+        /// <summary>
+        /// Types the sequence. An element's SendKeys releases the modifiers at
+        /// the end; the session's keyboard (Keyboard.KeyDown, KeyUp, SendKeys)
+        /// keeps them down until they are sent again, as chromedriver does.
+        /// </summary>
+        public void Type(string text, bool releaseModifiers = true) {
             foreach (char c in text) {
                 if (c >= '' && c <= '') {
                     TypeSpecial(c);
@@ -37,7 +64,8 @@ namespace Selenium.Core.Cdp {
                     TypeChar(c);
                 }
             }
-            ReleaseModifiers();
+            if (releaseModifiers)
+                ReleaseModifiers();
         }
 
         private void TypeSpecial(char c) {
@@ -105,6 +133,22 @@ namespace Selenium.Core.Cdp {
             else if (c == ' ') { vk = 32; code = "Space"; }
             else if (c == '\n' || c == '\r') { Press(new KeyDef("Enter", "Enter", 13, "\r")); return; }
             else if (c == '\t') { Press(new KeyDef("Tab", "Tab", 9)); return; }
+            else {
+                int k = PUNCTUATION.IndexOf(c);
+                if (k >= 0) { vk = PUNCTUATION_VK[k]; code = PUNCTUATION_CODE[k]; }
+            }
+
+            // With Shift down a key gives its upper character on a US keyboard,
+            // as with chromedriver: Shift + "a1;/-" types "A!:?_" (2.0.9.0 with
+            // chromedriver 2.21 and 158).
+            if ((_modifiers & MOD_SHIFT) != 0 && c < 128) {
+                if (vk >= 'A' && vk <= 'Z') {
+                    s = u.ToString();
+                } else {
+                    int k = UNSHIFTED.IndexOf(c);
+                    if (k >= 0) s = SHIFTED[k].ToString();
+                }
+            }
 
             // With Control, Alt or Meta down the key is a shortcut: no text.
             bool shortcut = (_modifiers & (MOD_CTRL | MOD_ALT | MOD_META)) != 0;

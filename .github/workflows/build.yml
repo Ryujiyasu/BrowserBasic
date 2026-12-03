@@ -77,23 +77,22 @@ jobs:
           & Selenium\bin\Release\chromedriver.exe --version
           powershell -NoProfile -File tests\macros\run.ps1 -Browser chrome -Headless -Out corpus-chromedriver
 
-      # Milestone 2: the same corpus with no driver at all. chromedriver.exe is
-      # removed from next to the DLL first, so a fallback to it cannot pass.
-      # The macros named in -Require must pass; the rest are reported only
-      # until the members they use are translated (milestone 3).
+      # The same corpus with no driver at all: every macro must pass.
+      # chromedriver.exe is removed from next to the DLL first, so a fallback
+      # to it cannot pass.
       - name: Macro corpus without a driver (Chrome over the DevTools Protocol)
         shell: pwsh
         run: |
           Remove-Item Selenium\bin\Release\chromedriver.exe -ErrorAction SilentlyContinue
           if (Test-Path Selenium\bin\Release\chromedriver.exe) { throw 'chromedriver.exe is still next to the DLL' }
-          powershell -NoProfile -File tests\macros\run.ps1 -Browser chrome -Headless -Out corpus-cdp-chrome -Require '^(01|02|03|12|13|15)_'
+          powershell -NoProfile -File tests\macros\run.ps1 -Browser chrome -Headless -Out corpus-cdp-chrome
 
       - name: Macro corpus without a driver (Edge over the DevTools Protocol)
         shell: pwsh
         run: |
           $edge = Get-ChildItem 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', 'C:\Program Files\Microsoft\Edge\Application\msedge.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($edge) { Write-Host "Edge $($edge.VersionInfo.ProductVersion)" }
-          powershell -NoProfile -File tests\macros\run.ps1 -Browser edge -Headless -Out corpus-cdp-edge -Require '^(01|02|03|12|13|15)_'
+          powershell -NoProfile -File tests\macros\run.ps1 -Browser edge -Headless -Out corpus-cdp-edge
 
       - uses: actions/upload-artifact@v4
         if: always()

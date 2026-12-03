@@ -5,9 +5,17 @@
 # that real SeleniumBasic macros use (see README.md here).
 #
 #   powershell -File tests\macros\run.ps1 [-Browser chrome|edge] [-Headless] [-Out results] [-Require regex]
+#       [-Binary path\to\chrome.exe] [-Cscript path\to\cscript.exe] [-Pattern regex]
 #
 # -Require: only the macros whose name matches must pass for the exit code to
 # be 0 (the others still run and are reported). Without it, all must pass.
+#
+# -Binary: the browser executable to start (SetBinary before Start).
+# -Cscript: the cscript to run the macros with. The released 2.0.9.0 is a
+# .NET 2.0 assembly; on a PC with only .NET 4 it loads in a copy of cscript.exe
+# next to a cscript.exe.config that names the v4.0 runtime (see README.md).
+# -Pattern: which macros to run (default the numbered corpus; '^probe' runs
+# probe_truth.vbs).
 #
 # Selenium.dll must already be registered for COM (regasm /codebase /tlb, or
 # the installer). The pages are served from tests\macros\pages on port 8765
@@ -18,7 +26,10 @@ param(
     [switch]$Headless,
     [string]$Out = (Join-Path $PSScriptRoot 'results'),
     [int]$Port = 8765,
-    [string]$Require = ''
+    [string]$Require = '',
+    [string]$Binary = '',
+    [string]$Cscript = 'cscript',
+    [string]$Pattern = '^\d'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -39,6 +50,7 @@ $env:MACRO_BASE = "http://localhost:$Port/"
 $env:MACRO_BROWSER = $Browser
 $env:MACRO_HEADLESS = if ($Headless) { '1' } else { '' }
 $env:MACRO_OUT = $Out
+$env:MACRO_BINARY = $Binary
 
 $server = Start-Process python -ArgumentList '-m', 'http.server', $Port, '--bind', '127.0.0.1' `
     -WorkingDirectory (Join-Path $PSScriptRoot 'pages') -PassThru -WindowStyle Hidden
@@ -51,12 +63,12 @@ try {
     if (-not $ready) { throw "the page server did not start on port $Port" }
 
     $rows = @()
-    foreach ($macro in Get-ChildItem $work -Filter *.vbs | Where-Object Name -match '^\d' | Sort-Object Name) {
+    foreach ($macro in Get-ChildItem $work -Filter *.vbs | Where-Object Name -match $Pattern | Sort-Object Name) {
         $started = Get-Date
         # cscript reports a script error on stderr; Windows PowerShell turns
         # that into an error record, which must not stop the run.
         $ErrorActionPreference = 'Continue'
-        $output = & cscript //nologo //T:120 $macro.FullName 2>&1 | ForEach-Object { "$_" } | Out-String
+        $output = & $Cscript //nologo //T:120 $macro.FullName 2>&1 | ForEach-Object { "$_" } | Out-String
         $code = $LASTEXITCODE
         $ErrorActionPreference = 'Stop'
         $seconds = [math]::Round(((Get-Date) - $started).TotalSeconds, 1)
