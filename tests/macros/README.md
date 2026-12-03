@@ -141,10 +141,9 @@ An error in one test is reported as a FAIL line, and the next test still runs. T
 | Build | Result |
 |---|---|
 | This build, installed with `SeleniumBasicSetup.iss`, no driver | 6 of 6 |
-| Released 2.0.9.0 with chromedriver 158 | `early-bound login` passes. `TableToExcel` and `TextListToExcel` fail with 1004 (0x800A03EC) |
+| Released 2.0.9.0 with chromedriver 158 | 6 of 6 |
+| The same, with a second Excel running (one left over by automation, no workbook) | `early-bound login` passes. `TableToExcel` and `TextListToExcel` fail with 1004 (0x800A03EC) |
 
-**Why 2.0.9.0 fails:** before it wrote to the range it was given, `ToExcel` took "the" running Excel from the running object table and read its `Worksheets`. On that PC this was another Excel, left over by automation, with no workbook open.
+**Why 2.0.9.0 fails with a second Excel:** before it wrote to the range it was given, `ToExcel` took "the" running Excel from the running object table and read its `Worksheets`. That Excel was the other one, which had no workbook open.
 
-**The fix in this build:** it writes to the range or sheet it is given (`Selenium\Internal\ExcelExt.cs`). The result changes only where 2.0.9.0 raised that error.
-
-**Not checked yet:** whether 2.0.9.0 passes when that leftover Excel is closed.
+**The fix in this build:** it writes to the range or sheet it is given (`Selenium\Internal\ExcelExt.cs`). With one Excel, both builds give the same result. The result changes only where 2.0.9.0 raised that error.
