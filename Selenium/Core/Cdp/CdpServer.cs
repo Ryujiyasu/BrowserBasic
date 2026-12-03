@@ -35,6 +35,11 @@ namespace Selenium.Core.Cdp {
         private CdpConnection _conn;
         private CdpKeyboard _keyboard;
         private string _wireSessionId;
+        // Set when the last window was closed: the session is over, as with
+        // chromedriver, and only its deletion (Quit) still answers.
+        private bool _sessionEnded;
+        // Frames of any window between the start and the end of a load (OnEvent).
+        private readonly SysCollections.HashSet<string> _loadingFrames = new SysCollections.HashSet<string>();
 
         // The window (page target) commands apply to; all three are null once
         // it is closed, until the macro switches to another window.
@@ -182,6 +187,13 @@ namespace Selenium.Core.Cdp {
 
             if (_wireSessionId == null || seg[1] != _wireSessionId)
                 throw new WireError(6, "invalid session id");
+            if (_sessionEnded) {
+                if (seg.Length == 2 && method == RequestMethod.DELETE) {
+                    CloseBrowser();
+                    return null;
+                }
+                throw new WireError(6, "no such session");
+            }
 
             if (seg.Length == 2) {
                 if (method == RequestMethod.DELETE) {
@@ -219,7 +231,8 @@ namespace Selenium.Core.Cdp {
                     return null;
             }
             if (_dialogMessage != null) {
-                // TODO(truth): compare with chromedriver 2.x, which may also dismiss the dialog.
+                // 26 for every command, the dialog left open for the macro to
+                // answer (2.0.9.0 with chromedriver 2.21 and 158).
                 throw new WireError(26, "unexpected alert open: {Alert text : " + _dialogMessage + "}");
             }
 
@@ -361,12 +374,15 @@ namespace Selenium.Core.Cdp {
                     return null;
                 case "GET location": {
                     var r = (Dictionary)CallOn(obj, CdpScripts.RECT, true, false);
-                    return P("x", Round(r["x"]), "y", Round(r["y"]));
+                    // Fractions go through as they are: Point rounds them half
+                    // to even, as 2.0.9.0 did with chromedriver's (10.5 -> 10).
+                    return P("x", D(r["x"]), "y", D(r["y"]));
                 }
                 case "GET location_in_view": {
-                    // TODO(truth): chromedriver gives the point in the top-level viewport.
+                    // TODO(truth): an element in a frame (chromedriver may give
+                    // the point in the top-level viewport).
                     var r = (Dictionary)CallOn(obj, CdpScripts.RECT, true, true);
-                    return P("x", Round(r["vx"]), "y", Round(r["vy"]));
+                    return P("x", D(r["vx"]), "y", D(r["vy"]));
                 }
                 case "GET size": {
                     var r = (Dictionary)CallOn(obj, CdpScripts.RECT, true, false);
@@ -441,6 +457,7 @@ namespace Selenium.Core.Cdp {
 
             _keyboard = new CdpKeyboard((m, prm) => Page(m, prm));
             _wireSessionId = Guid.NewGuid().ToString("N");
+            _sessionEnded = false;
 
             var version = _conn.Call("Browser.getVersion", null, null, _timeout);
             string product = version.Get("product", "") as string ?? "";   // "Chrome/131.0.6778.86"
@@ -482,7 +499,8 @@ namespace Selenium.Core.Cdp {
             _mainFrameId = page[1];
             _targetId = targetId;
             _frames = new int[0];
-            _loading = false;
+            lock (_loadingFrames)
+                _loading = _loadingFrames.Contains(page[1]);
             _dialogMessage = null;
             _dialogOpened.Reset();
             _navigationStarted.Reset();
@@ -565,7 +583,17 @@ namespace Selenium.Core.Cdp {
             _targetId = null;
             _mainFrameId = null;
             _frames = new int[0];
-            // TODO(truth): chromedriver ends the session when the last window closes.
+            // With the last window gone the session ends and the browser closes:
+            // 2.0.9.0 with chromedriver 2.21 then raises 6 (NoSuchDriverError) on
+            // every command, and Quit succeeds.
+            WindowHandles();
+            _handles.Remove(id);
+            if (_handles.Count == 0) {
+                _sessionEnded = true;
+                try {
+                    _conn.Call("Browser.close", null, null, 5000);
+                } catch { }
+            }
         }
 
         /// <summary>
@@ -608,6 +636,33 @@ namespace Selenium.Core.Cdp {
         }
 
         private void OnEvent(string method, Dictionary p, string sessionId) {
+            // Loads in every window are noted, so that switching to a window
+            // whose page is still on its way (one just opened by a link or
+            // window.open) waits for it: its navigation starts as soon as it is
+            // attached, before it is the current window.
+            // From the commit on, WaitForLoad goes by the new document's readyState.
+            switch (method) {
+                case "Page.frameStartedLoading":
+                    lock (_loadingFrames)
+                        _loadingFrames.Add((string)p.Get("frameId", ""));
+                    break;
+                case "Page.frameStartedNavigating":
+                    if ((p.Get("navigationType", "") as string) != "sameDocument")
+                        lock (_loadingFrames)
+                            _loadingFrames.Add((string)p.Get("frameId", ""));
+                    break;
+                case "Page.frameNavigated": {
+                    var committed = p.Get("frame", null) as Dictionary;
+                    if (committed != null)
+                        lock (_loadingFrames)
+                            _loadingFrames.Remove((string)committed.Get("id", ""));
+                    break;
+                }
+                case "Page.frameStoppedLoading":
+                    lock (_loadingFrames)
+                        _loadingFrames.Remove((string)p.Get("frameId", ""));
+                    break;
+            }
             if (sessionId != _pageSession)
                 return;
             switch (method) {
@@ -1299,7 +1354,10 @@ namespace Selenium.Core.Cdp {
             return Convert.ToDouble(o, CultureInfo.InvariantCulture);
         }
 
-        /// <summary>A coordinate as a whole number. TODO(truth): chromedriver's rounding.</summary>
+        /// <summary>
+        /// A size as a whole number, half away from zero: 2.0.9.0 with chromedriver
+        /// 158 gives 12 x 13 for 11.5 x 12.5 and 13 x 15 for 13.25 x 14.75.
+        /// </summary>
         private static int Round(object o) {
             return (int)Math.Round(D(o), MidpointRounding.AwayFromZero);
         }

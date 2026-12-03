@@ -8,6 +8,7 @@
 '   MACRO_BROWSER   chrome (default) or edge
 '   MACRO_HEADLESS  1 to add --headless=new before Start
 '   MACRO_OUT       folder for files a macro writes (default the temp folder)
+'   MACRO_BINARY    browser executable to start instead of the installed one
 
 
 Dim Failures : Failures = 0
@@ -36,6 +37,7 @@ Function NewDriver()
         Set driver = CreateObject("Selenium.ChromeDriver")
     End If
     If Env("MACRO_HEADLESS", "") = "1" Then driver.AddArgument "--headless=new"
+    If Env("MACRO_BINARY", "") <> "" Then driver.SetBinary Env("MACRO_BINARY", "")
     Set NewDriver = driver
 End Function
 

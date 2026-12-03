@@ -4,14 +4,24 @@
 <form action="search.html" method="get"><input id="q" name="q" type="search"></form>
 <ul id="results"></ul>
 <script>
-  const items = ['りんご ジュース', 'りんご ジャム', 'みかん ゼリー', 'りんご 酢', 'ぶどう ジュース'];
-  const q = new URLSearchParams(location.search).get('q') || '';
+  function param(name) {
+    var pairs = location.search.substring(1).split('&');
+    for (var i = 0; i < pairs.length; i++) {
+      var kv = pairs[i].split('=');
+      if (decodeURIComponent(kv[0]) === name)
+        return decodeURIComponent((kv[1] || '').split('+').join(' '));
+    }
+    return null;
+  }
+  var items = ['りんご ジュース', 'りんご ジャム', 'みかん ゼリー', 'りんご 酢', 'ぶどう ジュース'];
+  var q = param('q') || '';
   document.getElementById('q').value = q;
-  if (q) for (const name of items.filter(i => i.includes(q))) {
-    const li = document.createElement('li');
+  for (var i = 0; q && i < items.length; i++) {
+    if (items[i].indexOf(q) < 0) continue;
+    var li = document.createElement('li');
     li.className = 'result';
-    li.innerHTML = `<a href="item.html?name=${encodeURIComponent(name)}">${name}</a>`;
-    document.getElementById('results').append(li);
+    li.innerHTML = '<a href="item.html?name=' + encodeURIComponent(items[i]) + '">' + items[i] + '</a>';
+    document.getElementById('results').appendChild(li);
   }
 </script>
 </body></html>

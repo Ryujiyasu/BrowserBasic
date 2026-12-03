@@ -3,8 +3,16 @@
 <body>
 <p id="message"></p>
 <script>
-  const q = new URLSearchParams(location.search);
+  function param(name) {
+    var pairs = location.search.substring(1).split('&');
+    for (var i = 0; i < pairs.length; i++) {
+      var kv = pairs[i].split('=');
+      if (decodeURIComponent(kv[0]) === name)
+        return decodeURIComponent((kv[1] || '').split('+').join(' '));
+    }
+    return null;
+  }
   document.getElementById('message').textContent =
-    q.get('password') === 'secret' ? `ようこそ ${q.get('userid')} さん` : 'ログインに失敗しました';
+    param('password') === 'secret' ? 'ようこそ ' + param('userid') + ' さん' : 'ログインに失敗しました';
 </script>
 </body></html>

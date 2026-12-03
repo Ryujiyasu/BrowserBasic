@@ -86,18 +86,23 @@ namespace Selenium.Core.Cdp {
 
         /// <summary>
         /// function(): the visible text of the element, as the WebDriver atom
-        /// getVisibleText gives it (to be checked against chromedriver).
+        /// getVisibleText gives it. TODO(truth): white-space other than normal
+        /// and pre inside a larger element.
         /// </summary>
         public const string TEXT = @"function() {" + CHECK_ATTACHED + @"
   var e = this;
   var tag = e.tagName.toUpperCase();
   var select = (tag === 'OPTION' || tag === 'OPTGROUP') ? e.closest('select') : null;
   var shown = select || e;   // an option is shown when its select is
-  if (shown.checkVisibility && !shown.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
+  if (!(" + SHOWN + @")(shown))
     return '';
   if (select)   // options have no layout box of their own: innerText would be empty
     return (e.textContent || '').replace(/[ \t\r\n ]+/g, ' ').replace(/^ | $/g, '');
   var text = (e.innerText || '').replace(/ /g, ' ');
+  // Preformatted text keeps the spaces at its line ends (2.0.9.0 with
+  // chromedriver 2.21 and 158 give 'pre   kept\n  line2  ').
+  if (/^(pre|pre-wrap|break-spaces)$/.test(e.ownerDocument.defaultView.getComputedStyle(e).whiteSpace))
+    return text;
   var lines = text.split('\n');
   for (var i = 0; i < lines.length; i++)
     lines[i] = lines[i].replace(/^[ \t\r]+|[ \t\r]+$/g, '');
@@ -230,13 +235,19 @@ namespace Selenium.Core.Cdp {
 }";
 
         /// <summary>
-        /// function(): whether the element would be seen by a user, after the
-        /// WebDriver atom isShown: hidden by display, visibility or opacity on
-        /// it or an ancestor, or without size. The overflow clipping part of the
-        /// atom is not done (TODO(truth)).
+        /// function(): whether the element would be seen by a user.
         /// </summary>
         public const string IS_DISPLAYED = @"function() {" + CHECK_ATTACHED + @"
-  var e = this;
+  return (" + SHOWN + @")(this);
+}";
+
+        /// <summary>
+        /// A JavaScript function(e) after the WebDriver atom isShown: hidden by
+        /// display, visibility or opacity on it or an ancestor, without size, or
+        /// clipped away by an ancestor's overflow. Checked against 2.0.9.0 with
+        /// chromedriver 2.21 and 158 (tests\macros\probe_truth.vbs).
+        /// </summary>
+        const string SHOWN = @"function(e) {
   var tag = e.tagName.toUpperCase();
   if (tag === 'OPTION' || tag === 'OPTGROUP') {
     var select = e.closest('select');
@@ -266,7 +277,82 @@ namespace Selenium.Core.Cdp {
     }
     return false;
   }
-  return positive(e);
+  var html = e.ownerDocument.documentElement, body = e.ownerDocument.body;
+  var htmlOverflow = win.getComputedStyle(html).overflow;
+  // 'hidden', 'scroll' or 'none': whether the ancestors that clip their
+  // content (overflow other than visible) leave the element's box in sight.
+  function overflowState(el) {
+    var region = el.getBoundingClientRect();
+    var fixed = false;
+    function canClip(c, position) {
+      if (c === html) return true;
+      var cs = win.getComputedStyle(c);
+      if (cs.display.indexOf('inline') === 0) return false;
+      if (position === 'absolute' && cs.position === 'static') return false;
+      return true;
+    }
+    function clipParent(x) {
+      var position = win.getComputedStyle(x).position;
+      if (position === 'fixed') { fixed = true; return x === html ? null : html; }
+      var p = x.parentElement;
+      while (p && !canClip(p, position)) p = p.parentElement;
+      return p;
+    }
+    function overflowOf(x) {
+      var o = x;
+      if (htmlOverflow === 'visible') {
+        if (x === html && body) o = body;
+        else if (x === body) return { x: 'visible', y: 'visible' };
+      }
+      var cs = win.getComputedStyle(o);
+      var r = { x: cs.overflowX, y: cs.overflowY };
+      if (x === html) {
+        if (r.x === 'visible') r.x = 'auto';
+        if (r.y === 'visible') r.y = 'auto';
+      }
+      return r;
+    }
+    // The atom takes the viewport for the rectangle of <html>.
+    function rectOf(x) {
+      if (x !== html) return x.getBoundingClientRect();
+      return { left: 0, top: 0, width: html.clientWidth, height: html.clientHeight };
+    }
+    function scrollOf(x) {
+      return x === html ? { x: win.pageXOffset, y: win.pageYOffset } : { x: x.scrollLeft, y: x.scrollTop };
+    }
+    for (var c = clipParent(el); c; c = clipParent(c)) {
+      var ov = overflowOf(c);
+      if (ov.x === 'visible' && ov.y === 'visible') continue;
+      var cr = rectOf(c);
+      if (cr.width === 0 || cr.height === 0) return 'hidden';
+      var ux = region.right < cr.left, uy = region.bottom < cr.top;
+      if ((ux && ov.x === 'hidden') || (uy && ov.y === 'hidden')) return 'hidden';
+      if ((ux && ov.x !== 'visible') || (uy && ov.y !== 'visible')) {
+        var sc = scrollOf(c);
+        if ((region.right < cr.left - sc.x && ov.x !== 'visible') || (region.bottom < cr.top - sc.y && ov.y !== 'visible'))
+          return 'hidden';
+        return overflowState(c) === 'hidden' ? 'hidden' : 'scroll';
+      }
+      var ox = region.left >= cr.left + cr.width, oy = region.top >= cr.top + cr.height;
+      if ((ox && ov.x === 'hidden') || (oy && ov.y === 'hidden')) return 'hidden';
+      if ((ox && ov.x !== 'visible') || (oy && ov.y !== 'visible')) {
+        if (fixed) {
+          var ds = scrollOf(c);
+          if (region.left >= html.scrollWidth - ds.x || region.right >= html.scrollHeight - ds.y) return 'hidden';
+        }
+        return overflowState(c) === 'hidden' ? 'hidden' : 'scroll';
+      }
+    }
+    return 'none';
+  }
+  // Clipped away, and so is every child that has a size.
+  function hiddenByOverflow(x) {
+    if (overflowState(x) !== 'hidden') return false;
+    for (var c = x.firstElementChild; c; c = c.nextElementSibling)
+      if (!hiddenByOverflow(c) && positive(c)) return false;
+    return true;
+  }
+  return positive(e) && !hiddenByOverflow(e);
 }";
 
         /// <summary>function(): whether a form control is enabled (the atom isEnabled).</summary>
@@ -278,8 +364,8 @@ namespace Selenium.Core.Cdp {
 
         /// <summary>
         /// function(): whether an OPTION is selected or a checkbox or radio
-        /// button is checked; false for any other element (TODO(truth): the
-        /// atom answered ElementIsNotSelectable for some).
+        /// button is checked; false for any other element, a text input or a
+        /// div alike (2.0.9.0 with chromedriver 2.21 and 158).
         /// </summary>
         public const string IS_SELECTED = @"function() {" + CHECK_ATTACHED + @"
   var tag = this.tagName.toUpperCase();
@@ -347,9 +433,14 @@ namespace Selenium.Core.Cdp {
   return this.activeElement || this.body;
 }";
 
-        /// <summary>function(): `this` is a document. Its source.</summary>
+        /// <summary>
+        /// function(): `this` is a document. Its source as 2.0.9.0 gives it with
+        /// the chromedriver of the installed Chrome (158): the root element's
+        /// markup, without the doctype. (chromedriver 2.21 serialized the
+        /// document as XML, with a doctype and an xmlns.)
+        /// </summary>
         public const string PAGE_SOURCE = @"function() {
-  return new XMLSerializer().serializeToString(this);
+  return this.documentElement ? this.documentElement.outerHTML : '';
 }";
 
         /// <summary>
@@ -435,7 +526,8 @@ namespace Selenium.Core.Cdp {
   function error(e) {
     var message = e && typeof e.message === 'string' ? e.message : String(e);
     if (/^WD:\d+:/.test(message)) return e;
-    // TODO(truth): chromedriver 2.x wording of a script error.
+    // 17 with 'javascript error: <message>', as 2.0.9.0 gets from the
+    // chromedriver of the installed Chrome (2.21 gave 13 'unknown error').
     return new Error('WD:17:javascript error: ' + message);
   }
   var a = revive(args || []);

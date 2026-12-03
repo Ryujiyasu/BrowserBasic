@@ -65,6 +65,40 @@ A macro passes when it exits 0 and prints no `FAIL` line. `NOTE` lines record va
 
 The sources are UTF-8. `run.ps1` hands cscript UTF-16 copies of them.
 
+## The released 2.0.9.0 as the reference
+
+The corpus and `probe_truth.vbs` also run on the released 2.0.9.0. This is how the answers of this build are checked against the original. The pages use only ES5, so that Chrome 47 can run them too.
+
+2.0.9.0 is a .NET 2.0 assembly. On a PC with only .NET 4:
+1. copy `cscript.exe` (and its `.mui` folders) to a folder of your own;
+2. put a `cscript.exe.config` next to it:
+
+```xml
+<configuration>
+  <startup useLegacyV2RuntimeActivationPolicy="true">
+    <supportedRuntime version="v4.0"/>
+  </startup>
+</configuration>
+```
+
+3. register 2.0.9.0 for the current user, after keeping this build's registration with `tools\register-user.ps1 -Export`;
+4. run with `-Cscript <that cscript.exe>`.
+
+There are two reference setups:
+
+- **2.0.9.0 with the chromedriver for the installed Chrome.** This is what macros run on today, and the main reference.
+- **2.0.9.0 with the chromedriver 2.21 it shipped with,** started with `-Binary` on a Chromium 47 snapshot (build 352221). This is the 2016 behaviour.
+
+`probe_truth.vbs` prints `VALUE` lines for the cases the DevTools translation had to match. Run it with `-Pattern '^probe'` and compare the lines between the reference and this build.
+
+Measured on 2026-12-03, Chrome 158, both references, this build on Chrome and Edge:
+
+- Every macro passes on both references.
+- The `VALUE` lines of this build match 2.0.9.0 with chromedriver 158, with three exceptions:
+  - **Shift held with `Keyboard.SendKeys`:** chromedriver 158 drops the keys. This build types them shifted, as 2.21 did.
+  - **Commands after the last window is closed:** with chromedriver 158, 2.0.9.0 cannot read the error and raises Err.Number 0. This build ends the session and raises 6, as 2.21 did.
+  - **`LocationInView` on Edge:** Edge's viewport is shorter than Chrome's, so the value differs.
+
 ## Excel
 
 `excel/CorpusExcel.bas` covers what only Excel can show: `AsTable.ToExcel` and `WebElements.Text.ToExcel` into a sheet. CI has no Excel, so run it by hand on a Windows PC with Excel:

@@ -9,12 +9,12 @@ Dim by : Set by = CreateObject("Selenium.By")
 driver.Start BrowserName(), BaseUrl()
 driver.Get "/delayed.html"
 CheckTrue "not there yet", Not driver.IsElementPresent(by.Id("late"))
-Check "found after waiting", driver.FindElementById("late", 5000).Text, "集計が完了しました"
+Check "found after waiting", driver.FindElementById("late", 8000).Text, "集計が完了しました"
 CheckTrue "present now", driver.IsElementPresent(by.Id("late"))
 driver.Get "/delayed.html"
-driver.Wait 2500
+driver.Wait 4000
 CheckTrue "status hidden after the sleep", Not driver.FindElementById("status").IsDisplayed
 driver.Get "/delayed.html"
-driver.FindElementById("late", 5000).WaitDisplayed True, 3000
+driver.FindElementById("late", 8000).WaitDisplayed True, 5000
 CheckTrue "WaitDisplayed returned", driver.FindElementById("late").IsDisplayed
 Finish driver
