@@ -89,6 +89,15 @@ There are two reference setups:
 - **2.0.9.0 with the chromedriver for the installed Chrome.** This is what macros run on today, and the main reference.
 - **2.0.9.0 with the chromedriver 2.21 it shipped with,** started with `-Binary` on a Chromium 47 snapshot (build 352221). This is the 2016 behaviour.
 
+`probe_attach.vbs` covers `SetCapability "debuggerAddress", "127.0.0.1:<port>"`, which attaches to a Chrome the user already opened with `--remote-debugging-port`. It starts that Chrome itself, on its own profile folder. Since Chrome 136 the default profile does not open the port, so a separate `--user-data-dir` is needed on any build.
+
+Its checks hold what 2.0.9.0 with chromedriver 158 did (2026-12-04):
+- The macro drives the open page.
+- `Quit` leaves the browser and its page open.
+- With nothing listening, `Start` raises 33 after 60 s ("cannot connect to chrome at ... from chrome not reachable").
+
+Run it with `-Pattern '^probe_attach'`.
+
 `probe_truth.vbs` prints `VALUE` lines for the cases the DevTools translation had to match. Run it with `-Pattern '^probe'` and compare the lines between the reference and this build.
 
 Measured on 2026-12-03, Chrome 158, both references, this build on Chrome and Edge:

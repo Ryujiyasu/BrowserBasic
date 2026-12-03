@@ -137,6 +137,43 @@ namespace Selenium.Core.Cdp {
         }
 
         /// <summary>
+        /// The DevTools endpoint of a browser the user started with
+        /// --remote-debugging-port, from its address ("127.0.0.1:9222"), as
+        /// chromedriver finds it with the debuggerAddress option: /json/version
+        /// is asked until it answers or the time is up (chromedriver: 60 s).
+        /// </summary>
+        public static string FindEndpoint(string address, int timeout) {
+            string url = "http://" + address.Trim() + "/json/version";
+            DateTime end = DateTime.UtcNow.AddMilliseconds(timeout);
+            while (true) {
+                try {
+                    var request = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
+                    request.Proxy = null;
+                    request.Timeout = 2000;
+                    request.ReadWriteTimeout = 2000;
+                    using (var response = request.GetResponse())
+                    using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8)) {
+                        var version = JSON.Parse(reader.ReadToEnd()) as Dictionary;
+                        string ws = version == null ? null : version.Get("webSocketDebuggerUrl", null) as string;
+                        if (!string.IsNullOrEmpty(ws))
+                            return ws;
+                    }
+                } catch (UriFormatException) {
+                    throw new CdpException(-1, string.Format(
+                        "cannot connect to chrome at {0}\ninvalid address", address.Trim()));
+                } catch (Exception ex) {
+                    // not listening yet, or not answering with DevTools JSON yet
+                    if (!(ex is System.Net.WebException || ex is IOException || ex is JsonException))
+                        throw;
+                }
+                if (DateTime.UtcNow > end)
+                    throw new CdpException(-1, string.Format(
+                        "cannot connect to chrome at {0}\nfrom chrome not reachable", address.Trim()));
+                Thread.Sleep(250);
+            }
+        }
+
+        /// <summary>
         /// When arg is --enable-features=... or --disable-features=... and args
         /// already has that switch, adds its features to it and returns its
         /// index; otherwise returns -1.

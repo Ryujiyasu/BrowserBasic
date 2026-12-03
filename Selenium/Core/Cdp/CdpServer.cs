@@ -431,23 +431,43 @@ namespace Selenium.Core.Cdp {
                     ?? desired.Get("ms:edgeOptions", null) as Dictionary
                     ?? new Dictionary();
 
-            string exe = opts.Get("binary", null) as string;
-            if (string.IsNullOrEmpty(exe))
-                exe = CdpBrowser.FindExecutable(_browserName);
-            if (exe == null)
-                throw new WireError(33, string.Format("session not created: cannot find {0} binary",
-                    _browserName == "msedge" ? "Microsoft Edge" : "Chrome"));
+            // SetCapability "debuggerAddress", "127.0.0.1:9222": a browser the
+            // user already opened with --remote-debugging-port. As with
+            // chromedriver, nothing is started, the other options are
+            // ignored, and Quit leaves the browser and its pages open.
+            string debuggerAddress = opts.Get("debuggerAddress", null) as string;
+            string webSocketUrl = null;
+            if (string.IsNullOrEmpty(debuggerAddress)) {
+                string exe = opts.Get("binary", null) as string;
+                if (string.IsNullOrEmpty(exe))
+                    exe = CdpBrowser.FindExecutable(_browserName);
+                if (exe == null)
+                    throw new WireError(33, string.Format("session not created: cannot find {0} binary",
+                        _browserName == "msedge" ? "Microsoft Edge" : "Chrome"));
 
-            var args = new SysCollections.List<string>();
-            var argList = opts.Get("args", null) as List;
-            if (argList != null) {
-                foreach (object a in argList)
-                    if (a != null) args.Add(a.ToString());
+                var args = new SysCollections.List<string>();
+                var argList = opts.Get("args", null) as List;
+                if (argList != null) {
+                    foreach (object a in argList)
+                        if (a != null) args.Add(a.ToString());
+                }
+                try {
+                    _browser = new CdpBrowser(exe, args, opts.Get("prefs", null) as Dictionary, 60000);
+                    webSocketUrl = _browser.WebSocketUrl;
+                } catch (CdpException ex) {
+                    Dispose();
+                    throw new WireError(33, "session not created: " + ex.Message);
+                }
+            } else {
+                try {
+                    webSocketUrl = CdpBrowser.FindEndpoint(debuggerAddress, 60000);
+                } catch (CdpException ex) {
+                    throw new WireError(33, "session not created: " + ex.Message);
+                }
             }
 
             try {
-                _browser = new CdpBrowser(exe, args, opts.Get("prefs", null) as Dictionary, 60000);
-                _conn = new CdpConnection(_browser.WebSocketUrl, _timeout);
+                _conn = new CdpConnection(webSocketUrl, _timeout);
                 _conn.EventReceived = OnEvent;
                 AttachToFirstPage();
             } catch (CdpException ex) {
@@ -470,7 +490,8 @@ namespace Selenium.Core.Cdp {
             caps.Add("handlesAlerts", true);
             caps.Add("cssSelectorsEnabled", true);
             var chrome = new Dictionary();
-            chrome.Add("userDataDir", _browser.UserDataDir);
+            if (_browser != null)
+                chrome.Add("userDataDir", _browser.UserDataDir);
             caps.Add(_browserName == "msedge" ? "msedge" : "chrome", chrome);
             return caps;
         }
@@ -591,7 +612,8 @@ namespace Selenium.Core.Cdp {
             if (_handles.Count == 0) {
                 _sessionEnded = true;
                 try {
-                    _conn.Call("Browser.close", null, null, 5000);
+                    if (_browser != null)   // not one attached through debuggerAddress
+                        _conn.Call("Browser.close", null, null, 5000);
                 } catch { }
             }
         }
@@ -719,8 +741,10 @@ namespace Selenium.Core.Cdp {
         }
 
         private void CloseBrowser() {
+            // A browser attached through debuggerAddress is not ours to close:
+            // closing the connection detaches from it.
             try {
-                if (_conn != null && !_conn.IsClosed)
+                if (_browser != null && _conn != null && !_conn.IsClosed)
                     _conn.Call("Browser.close", null, null, 5000);
             } catch { }
             _wireSessionId = null;
