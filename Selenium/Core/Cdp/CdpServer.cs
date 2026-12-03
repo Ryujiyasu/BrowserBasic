@@ -666,8 +666,14 @@ namespace Selenium.Core.Cdp {
             if (sessionId != _pageSession)
                 return;
             switch (method) {
-                case "Page.frameStartedLoading":
                 case "Page.frameRequestedNavigation":
+                    // A link opened in a new window or tab (Shift + click, a
+                    // target) leaves this page as it is: nothing to wait for here.
+                    string disposition = p.Get("disposition", "currentTab") as string;
+                    if (disposition != "currentTab")
+                        break;
+                    goto case "Page.frameStartedLoading";
+                case "Page.frameStartedLoading":
                     if ((string)p.Get("frameId", null) == _mainFrameId) {
                         _loading = true;
                         _navigationStarted.Set();
@@ -826,12 +832,16 @@ namespace Selenium.Core.Cdp {
                     try {
                         var r = Page("Runtime.evaluate", P("expression", CdpScripts.READY_STATE, "returnByValue", true));
                         if (r == null)
-                            continue;
+                            break;   // a dialog opened meanwhile: the same as above
                         var state = ((Dictionary)r["result"]).Get("value", null) as string;
                         if (state == "complete")
                             break;
                     } catch (CdpException) {
                         // the document is being replaced
+                    } catch (WireError) {
+                        if (_dialogMessage != null)
+                            break;   // the dialog opened just before the call
+                        throw;
                     }
                 }
                 if (DateTime.UtcNow > end) {
@@ -936,6 +946,11 @@ namespace Selenium.Core.Cdp {
             string result = (string)((Dictionary)r["result"])["objectId"];
 
             object value = CallOn(result, "function() { return this.value; }", true);
+            // Only a value with elements in it needs them: a script that opens
+            // an alert after returning leaves a page that answers nothing more
+            // (Selenium.Tests TS_Alert.ShouldThrowUnexpectedAlert).
+            if (!HasElements(value))
+                return value;
             var found = (Dictionary)CallOn(result, "function() { return this.elements; }", false);
             var elementValues = new SysCollections.List<Dictionary>();
             foreach (string obj in ArrayItems((string)found["objectId"]))
@@ -968,6 +983,24 @@ namespace Selenium.Core.Cdp {
         }
 
         /// <summary>Puts the elements back in place of {"__sb_element": n} in a script's result.</summary>
+        /// <summary>Whether a script's value holds an {"__sb_element": n}.</summary>
+        private static bool HasElements(object value) {
+            var dict = value as Dictionary;
+            if (dict != null) {
+                if (dict.Count == 1 && dict.Get("__sb_element", null) != null)
+                    return true;
+                foreach (DictionaryItem item in dict)
+                    if (HasElements(item.Value)) return true;
+                return false;
+            }
+            var list = value as List;
+            if (list != null) {
+                for (int i = 0; i < list.Count; i++)
+                    if (HasElements(list[i])) return true;
+            }
+            return false;
+        }
+
         private static object RestoreElements(object value, SysCollections.List<Dictionary> elements) {
             var dict = value as Dictionary;
             if (dict != null) {
@@ -1285,7 +1318,10 @@ namespace Selenium.Core.Cdp {
                 throw new WireError(6, "invalid session id");
             RequireWindow();
             // While no dialog is open, a dialog opening ends the wait (returns null).
-            WaitHandle interrupt = _dialogMessage == null ? _dialogOpened : null;
+            // With one open the page answers nothing until it is closed.
+            if (_dialogMessage != null)
+                throw new WireError(26, "unexpected alert open: {Alert text : " + _dialogMessage + "}");
+            WaitHandle interrupt = _dialogOpened;
             return _conn.Call(method, parameters, _pageSession, timeout, interrupt);
         }
 
@@ -1339,7 +1375,10 @@ namespace Selenium.Core.Cdp {
         private void ReleaseObjects() {
             try {
                 if (_conn != null && !_conn.IsClosed && _pageSession != null && _dialogMessage == null)
-                    _conn.Call("Runtime.releaseObjectGroup", P("objectGroup", OBJECT_GROUP), _pageSession, _timeout);
+                    // A dialog opening meanwhile blocks the page, which then does
+                    // not answer: the wait ends with it (Selenium.Tests TS_Alert,
+                    // where a script opens an alert 100 ms after it returns).
+                    _conn.Call("Runtime.releaseObjectGroup", P("objectGroup", OBJECT_GROUP), _pageSession, _timeout, _dialogOpened);
             } catch { }
         }
 

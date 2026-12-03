@@ -509,7 +509,10 @@ namespace Selenium.Core.Cdp {
       throw new Error('WD:17:javascript error: Converting circular structure to JSON');
     seen.push(v);
     var r;
-    if (Array.isArray(v) || v instanceof NodeList || v instanceof HTMLCollection) {
+    // A script's own arguments object comes back as a list too, as with
+    // chromedriver ('return arguments;' in Selenium.Tests TS_ExecuteScript).
+    if (Array.isArray(v) || v instanceof NodeList || v instanceof HTMLCollection ||
+        Object.prototype.toString.call(v) === '[object Arguments]') {
       r = [];
       for (var i = 0; i < v.length; i++) r.push(serialize(v[i]));
     } else {
