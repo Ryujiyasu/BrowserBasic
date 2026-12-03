@@ -1,0 +1,21 @@
+# Literal replacements applied to the macro modules and sheet cells of a copy of
+# Examples/Excel/Examples.xlsm before it is run (tests/macros/upstream/run.ps1).
+# Columns: from, to, why. Applied top to bottom; {Driver} is ChromeDriver or EdgeDriver.
+# Nothing else in the macros is changed.
+http://admin:admin@the-internet.herokuapp.com	http://admin:admin@localhost:8803	URL: stand-in site
+http://the-internet.herokuapp.com	http://localhost:8803	URL: stand-in site
+"the-internet.herokuapp.com"	"localhost"	URL: the cookie domain Handle_Cookies asserts
+https://www.google.co.uk	http://localhost:8801	URL: stand-in site
+http://www.google.com	http://localhost:8801	URL: stand-in site
+https://en.wikipedia.org	http://localhost:8802	URL: stand-in site
+http://www.amazon.com	http://localhost:8804	URL: stand-in site
+http://html5demos.com	http://localhost:8805	URL: stand-in site
+https://www.mozilla.org	http://localhost:8806	URL: stand-in site
+http://odyniec.net	http://localhost:8807	URL: stand-in site
+http://form.timeform.betfair.com	http://localhost:8808	URL: stand-in site
+http://stats.nba.com	http://localhost:8809	URL: stand-in site
+https://vortex.data.microsoft.com	http://localhost:8810	URL: stand-in site
+FirefoxDriver	{Driver}	driver class: Firefox is not driven
+IEDriver	{Driver}	driver class: Internet Explorer is not driven
+ChromeDriver	{Driver}	driver class: EdgeDriver in an Edge run
+Debug.Assert 0	' Debug.Assert 0	the author's stop for looking at the browser; it would hang an unattended run

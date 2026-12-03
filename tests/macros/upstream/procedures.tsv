@@ -1,0 +1,98 @@
+# Procedures of Examples/Excel/Examples.xlsm, in the order run.ps1 runs them.
+# Columns: module.procedure, run or skip, note.
+browsers_all.Use_Chrome	run	
+browsers_debug.Connect_To_Chrome	run	the runner first starts the browser with --remote-debugging-port=9222, as the macro's comment says
+browsers_profile.Use_Chrome_With_Custom_profile_name	run	
+browsers_static.NavigateToURL1	run	these three share one driver kept in the module; run in this order
+browsers_static.NavigateToURL2	run	
+browsers_static.QuitDriver	run	
+example_amazon.Search_Amazon	run	
+usage_alert.Handle_Alerts	run	
+usage_authentication.Basic_Authentication_In_URL	run	written for IEDriver
+usage_checkbox.Handle_Checkbox	run	
+usage_clipboard.Paste_ClipBoard	run	
+usage_cookies.Handle_Cookies	run	
+usage_dom.Get_DOM_1	run	
+usage_dom.Get_DOM_2	run	
+usage_download.Usage_Download_StaticLink	run	written for IEDriver
+usage_download.Download_File_Chrome	run	waits for the PDF in the workbook's folder; never returns if the download folder is not honoured
+usage_dragdrop.Perform_DragAndDrop_HTML5	run	expects Actions not to start an HTML5 drag (true of chromedriver in 2016)
+usage_dragdrop.Perform_DropText_HTML5	run	
+usage_dragdrop.Perform_DropFile_HTML5	run	sends file:///C:/Untitled.png to a file input
+usage_excel.Use_Cell_text	run	
+usage_excel.VerifyTitles	run	writes True/False into Sheet1 D4:D5
+usage_excel.ListLinks	run	writes into Sheet2 from A7
+usage_excel.TakeScreenShoot	run	puts a picture on Sheet3
+usage_find.Find_By_LinkText	run	
+usage_find.Find_By_Value	run	
+usage_find.Find_By_Partial_Value	run	
+usage_find.Find_By_Text	run	
+usage_find.Text_Exists	run	
+usage_frame.Handle_Frames	run	
+usage_get.GetWebPage_Url	run	relative Get and baseUrl
+usage_get.GetWebPage_File	run	Get with a file path
+usage_get.GetWebPage_DataScheme	run	
+usage_get.GetWebPage_Javascript	run	
+usage_http.Test_HttpRequest	run	
+usage_input.Handle_Input	run	
+usage_input.Handle_Input_With_Script	run	
+usage_input.Handle_TinyMCE_API	run	
+usage_input.Handle_TinyMCE_Simulate	run	Clear and SendKeys on a contenteditable body in a frame
+usage_javascript.Execute_Script	run	Debug.Assert on the title: a wrong title stops the run (reported as a timeout)
+usage_javascript.Execute_Script_On_Element	run	Debug.Assert, as above
+usage_javascript.Execute_Script_On_Elements	run	
+usage_javascript.Execute_Script_Async	run	
+usage_list.Handle_Dropdown_List	run	
+usage_list.Handle_Multi_Select	run	Click with Keys.Control
+usage_other.Get_Performance_Timing	run	
+usage_other.Build_XPath_Locators	run	ExecuteScript on every element of the page
+usage_other.Build_CSS_Locators	run	
+usage_other.Build_CSS_Locators2	run	
+usage_other.List_Element_Attributes	run	a JS object returned as a Dictionary
+usage_screenshot.Take_ScreenShot_Content	run	
+usage_screenshot.Take_ScreenShot_Element	run	
+usage_screenshot.Take_ScreenShot_Element_Highlight	run	
+usage_screenshot.Take_ScreenShot_Desktop	run	
+usage_scroll.Scroll_Element_To_Center	run	
+usage_send.Handle_Send	run	raw JSON Wire commands through driver.Send
+usage_upload.Upload_File_FF	run	uploads mozilla_privacypolicy.pdf from the workbook's folder (the runner puts one there)
+usage_wait.Should_Wait_For_Delegate	run	never starts the browser
+usage_window.Windows_Switch	run	
+usage_window.Window_Maximize	run	
+usage_window.Window_SetSize	run	
+usage_window.Windows_Close	run	
+usage_window.Windows_Open_New_Tab	run	clicks the page's Dropdown link with Ctrl (the stand-in page links it)
+usage_window.Windows_Open_New_One2	run	
+usage_table.Handle_Table	run	
+usage_table.Handle_Table2	run	
+usage_table.Scrap_Table	run	writes the table into the active sheet, so it runs last
+browsers_all.Use_Firefox	skip	Firefox
+browsers_all.Use_Opera	skip	Opera
+browsers_all.Use_InternetExplorer	skip	Internet Explorer
+browsers_all.Use_PhantomJS	skip	PhantomJS
+browsers_all.Use_FirefoxLight	skip	Firefox
+browsers_all.Use_CEF	skip	needs cefclient.exe
+browsers_debug.Connect_To_CFE	skip	needs cefclient.exe
+browsers_debug.Connect_To_Firefox	skip	Firefox
+browsers_extension.Use_Chrome_With_Extension	skip	downloads an extension from an outside site
+browsers_extension.Use_Firefox_With_Extension	skip	Firefox
+browsers_profile.Use_Chrome_With_Custom_profile_path	skip	the browser's default profile: Chrome 136+ refuses remote debugging on it, with chromedriver too
+browsers_profile.Use_Firefox_With_Custom_profile_name	skip	Firefox
+browsers_profile.Use_Firefox_With_Custom_profile_path	skip	Firefox
+browsers_remote.Take_ScreenShot_Remotely	skip	needs a Selenium server on 127.0.0.1:4444
+browsers_running.OpenURL	skip	needs another process holding a started driver (GetObject)
+usage_authentication.AuthenticationDialog_Selenium	skip	Internet Explorer's sign-in dialog
+usage_authentication.AuthenticationDialog_WScript	skip	Internet Explorer's sign-in dialog
+usage_authentication.AuthenticationDialog_AutoIt	skip	Internet Explorer's sign-in dialog, AutoIt
+usage_download.Download_File_IE	skip	Internet Explorer's download bar
+usage_download.Download_File_Asynchrone_IE	skip	Internet Explorer's download bar
+usage_download.Download_File_Firefox	skip	Firefox preferences
+usage_http.Test_Native_HttpRequest	skip	no SeleniumBasic call
+usage_input.Handle_Input_With_Autoit	skip	no browser: AutoIt only
+usage_input.Handle_Input_With_WScript	skip	no browser: WScript only
+usage_pdf.Handle_PDF_Chrome	skip	the PDF plugin API of Chrome 47 (plugin.postMessage), which Chrome no longer has
+usage_pdf.Handle_PDF_FF	skip	Firefox's pdf.js
+usage_pdf.Handle_PDF_FF_advanced	skip	Firefox's pdf.js
+usage_upload.Upload_File_IE	skip	Internet Explorer; Upload_File_FF runs the same steps
+ThisWorkbook.Workbook_Open	skip	workbook event, empty
+ThisWorkbook.Open_VBA_Editor	skip	opens the VBA editor

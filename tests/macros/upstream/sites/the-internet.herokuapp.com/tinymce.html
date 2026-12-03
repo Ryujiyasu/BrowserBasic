@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- Stand-in for a page that Examples/Excel/Examples.xlsm visits: only what its macros touch. -->
+<html lang="en"><head><meta charset="utf-8"><title>The Internet</title></head>
+<body>
+<div id="content" class="large-12 columns">
+  <div class="example">
+    <h3>An iFrame containing the TinyMCE WYSIWYG Editor</h3>
+    <div class="mce-tinymce">
+      <div class="mce-toolbar">
+        <div class="mce-btn" aria-label="Bold"><button type="button">B</button></div>
+        <div class="mce-btn" aria-label="Italic"><button type="button">I</button></div>
+      </div>
+      <iframe id="mce_0_ifr" src="/tinymce_body" style="width:100%;height:200px"></iframe>
+    </div>
+  </div>
+</div>
+<script>
+// A stand-in for the part of TinyMCE's API the macros call: the editor's
+// content is the iframe body, one block per top-level element.
+var frame = document.getElementById('mce_0_ifr');
+function body() { return frame.contentDocument.body; }
+var tinyMCE = { activeEditor: {
+  setContent: function (html) { body().innerHTML = html; },
+  insertContent: function (html) { body().innerHTML = html + body().innerHTML; },
+  getContent: function () {
+    var out = [], kids = body().children;
+    for (var i = 0; i < kids.length; i++) out.push(kids[i].outerHTML);
+    return out.join('\n');
+  }
+} };
+var buttons = document.querySelectorAll('.mce-btn button');
+buttons[0].onclick = function () { frame.contentDocument.execCommand('bold'); };
+buttons[1].onclick = function () { frame.contentDocument.execCommand('italic'); };
+</script>
+</body></html>
