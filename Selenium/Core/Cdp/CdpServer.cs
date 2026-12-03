@@ -501,6 +501,11 @@ namespace Selenium.Core.Cdp {
             string targetId = null;
             foreach (Dictionary t in targets) {
                 if ((string)t.Get("type", "") == "page") {
+                    // A browser we started has one page. In one attached through
+                    // debuggerAddress with several tabs, chromedriver 158 drove
+                    // a different tab in each of three runs (neither the
+                    // one in front nor the first or last opened), so no order
+                    // is kept here either: the first page Chrome lists.
                     targetId = (string)t["targetId"];
                     break;
                 }
@@ -510,11 +515,13 @@ namespace Selenium.Core.Cdp {
                 targetId = (string)created["targetId"];
             }
             _handles.Add(targetId);
-            Activate(targetId);
+            // chromedriver leaves the tabs of an attached browser as the user
+            // has them: the tab in front stays in front.
+            Activate(targetId, _browser != null);
         }
 
         /// <summary>Attaches to a window (once) and makes it the one commands apply to.</summary>
-        private void Activate(string targetId) {
+        private void Activate(string targetId, bool bringToFront = true) {
             string[] page = Attach(targetId);
             _pageSession = page[0];
             _mainFrameId = page[1];
@@ -525,7 +532,8 @@ namespace Selenium.Core.Cdp {
             _dialogMessage = null;
             _dialogOpened.Reset();
             _navigationStarted.Reset();
-            _conn.Call("Page.bringToFront", null, _pageSession, _timeout);
+            if (bringToFront)
+                _conn.Call("Page.bringToFront", null, _pageSession, _timeout);
         }
 
         /// <summary>{DevTools session, main frame id} of a window, attached once.</summary>
