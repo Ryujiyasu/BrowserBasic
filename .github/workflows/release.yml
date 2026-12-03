@@ -1,0 +1,59 @@
+# Builds the installer for a version tag (v0.9.0, v1.0.0, ...) and attaches it
+# to a draft GitHub Release, which a maintainer reads over and publishes.
+#
+# The product version comes from the tag. The library keeps Version=2.0.9.0
+# (assembly and file version): existing macros and their COM registration
+# find it by that version.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          choco install innosetup -y --no-progress | Out-Null
+          New-Item -ItemType Directory -Force out | Out-Null
+          powershell -NoProfile -File tools\build-setup.ps1 -AppVersion $version -OutDir out
+          if ($LASTEXITCODE -ne 0) { throw "build-setup failed: $LASTEXITCODE" }
+          $exe = Get-ChildItem out -Filter "BrowserBasic-$version.exe"
+          if (-not $exe) { throw "out\BrowserBasic-$version.exe was not made" }
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($exe.Name)" | Set-Content -Encoding ascii out\SHA256SUMS.txt
+          Get-Content out\SHA256SUMS.txt
+
+      - name: Draft the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $version = $tag.TrimStart('v')
+          $flags = @('--draft')
+          if ($version -like '0.*' -or $version -like '*-*') { $flags += '--prerelease' }
+          $notes = @"
+          BrowserBasic $version
+
+          Runs existing SeleniumBasic 2.0.9.0 macros unchanged on Chrome and Edge, without chromedriver.
+
+          - Install: run BrowserBasic-$version.exe (no administrator rights; installs for the current user). A SeleniumBasic 2.0.9.0 installed for the same user is removed first.
+          - The installer is not code-signed yet: Windows SmartScreen may show "Windows protected your PC". Choose "More info", then "Run anyway".
+          - Needs .NET Framework 4.8 (built into Windows 10 1903 and later).
+          - SHA-256: see SHA256SUMS.txt.
+
+          既存の SeleniumBasic 2.0.9.0 マクロを、chromedriver なしで Chrome / Edge でそのまま動かします。
+          BrowserBasic-$version.exe を実行してください（管理者権限は不要）。インストーラはまだ署名していないため、
+          「Windows によって PC が保護されました」と出たら「詳細情報」→「実行」で進めてください。
+          "@
+          gh release create $tag out\BrowserBasic-$version.exe out\SHA256SUMS.txt @flags --title "BrowserBasic $version" --notes $notes
