@@ -1,103 +1,127 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowserBasic — SeleniumBasic のマクロを chromedriver なしで</title>
+<meta name="description" content="既存の SeleniumBasic マクロを 1 行も直さずに、chromedriver なしで Chrome / Edge を動かす。">
+<style>
+  :root { --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --bg-soft: #f6f8fa; --accent: #0969da; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Yu Gothic UI", "Hiragino Sans", Meiryo, sans-serif;
+         color: var(--fg); line-height: 1.75; }
+  header { background: #24292f; color: #fff; padding: 56px 20px 48px; }
+  header .inner, main { max-width: 820px; margin: 0 auto; }
+  header h1 { margin: 0 0 8px; font-size: 2.4rem; letter-spacing: .02em; }
+  header p { margin: 0; font-size: 1.2rem; color: #e6edf3; }
+  header .links { margin-top: 24px; }
+  header .links a { display: inline-block; margin: 0 10px 10px 0; padding: 8px 16px; border-radius: 6px;
+                    background: #fff; color: #24292f; text-decoration: none; font-weight: 600; }
+  header .links a.secondary { background: transparent; color: #fff; border: 1px solid #8c959f; }
+  main { padding: 8px 20px 48px; }
+  h2 { margin-top: 40px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 1.4rem; }
+  a { color: var(--accent); }
+  code { font-family: Consolas, "BIZ UDGothic", monospace; background: var(--bg-soft); padding: 1px 5px;
+         border-radius: 4px; font-size: .92em; }
+  pre { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px;
+        overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  li { margin: 4px 0; }
+  .en { color: var(--muted); font-size: .95rem; }
+  footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; padding: 20px;
+           text-align: center; }
+</style>
+</head>
+<body>
 
-  <head>
-    <meta charset='utf-8'>
-    <meta http-equiv="X-UA-Compatible" content="chrome=1">
-    <meta name="description" content="Seleniumbasic : A Selenium based browser automation framework for VB.Net, VBA and VBScript">
-    <meta name="keywords" content="selenium-basic selenium-vba selenium vba vbs excel automation QTP">
-    <meta name="author" content="Florent BREHERET">
-
-    <link rel="stylesheet" type="text/css" media="screen" href="stylesheets/stylesheet.css">
-
-    <title>Seleniumbasic</title>
-  </head>
-
-  <body>
-
-    <!-- HEADER -->
-    <div id="header_wrap" class="outer">
-        <header class="inner">
-          <a id="forkme_banner" href="https://github.com/florentbr/SeleniumBasic">View on GitHub</a>
-
-          <h1 id="project_title">Seleniumbasic</h1>
-          <h2 id="project_tagline">A Selenium based browser automation framework for VB.Net, VBA and VBScript</h2>
-        </header>
+<header>
+  <div class="inner">
+    <h1>BrowserBasic</h1>
+    <p>既存の SeleniumBasic マクロを 1 行も直さずに、chromedriver なしで Chrome / Edge を動かす。</p>
+    <div class="links">
+      <a href="https://github.com/Ryujiyasu/BrowserBasic">GitHub で見る</a>
+      <a class="secondary" href="https://github.com/Ryujiyasu/BrowserBasic/actions">インストーラ（Actions の成果物）</a>
     </div>
+  </div>
+</header>
 
-    <!-- MAIN CONTENT -->
-    <div id="main_content_wrap" class="outer">
-      <section id="main_content" class="inner">
-        <h3>
-<a id="description" class="anchor" href="#description" aria-hidden="true"><span class="octicon octicon-link"></span></a>Description</h3>
+<main>
 
-<p>It makes it possible to automate web browsing using Excel and VBA code or using a simple VBS file executed by double-clicking on it.
-User's actions can be recorded using the Firefox plugin named "Selenium IDE" and translated to VBA or VBS with the provided formatters.</p>
+<p>BrowserBasic は <a href="https://github.com/florentbr/SeleniumBasic">SeleniumBasic</a>（v2.0.9.0, 2016）のフォークです。
+VBA・VBScript から使う部品（<code>Selenium.ChromeDriver</code> などの ProgID、型ライブラリ、メンバー、エラー番号）はそのままに、
+中身だけを入れ替えました。ブラウザとは chromedriver を介さず、Chrome DevTools Protocol で直接やり取りします。</p>
 
-<p><img src="http://selenium-vba.googlecode.com/svn/wiki/schematic.png" alt=""></p>
+<p class="en">BrowserBasic is a drop-in replacement for SeleniumBasic 2.0.9.0. Existing VBA / VBScript macros run
+unchanged against Chrome and Edge, with no chromedriver: the library talks to the browser over the Chrome DevTools
+Protocol. Same ProgIDs, type library and error numbers; requires .NET Framework 4.8.</p>
 
-<p><strong>It comes usefull to:</strong></p>
-
+<h2>なぜ作ったか</h2>
+<p>SeleniumBasic 2.0.9.0 には、いま次の問題があります。</p>
 <ul>
-<li>Automate repetitive web browser tasks.</li>
-<li>Quickly fill a web form multiple times with an Excel data set.</li>
-<li>Extract data from a web page in an Excel sheet.</li>
-<li>Run web tests against an Excel data set (Data-Driven Testing).</li>
-<li>Take screenshots of a Web site and save them in a PDF file.</li>
-<li>Use the selenium automation framework within QTP (Quick Test Pro).</li>
-<li>Compare the rendering of two web pages to quickly detect regressions</li>
-<li>Measure the page loading time as well as the server response time.</li>
+  <li><strong>ドライバのバージョンずれ</strong> — Chrome / Edge が更新されるたびに chromedriver を差し替えないと
+      <code>session not created</code> で止まる</li>
+  <li><strong>2026-10 の Windows 更新 KB5127936 で <code>Start</code> が止まる</strong>
+      （<a href="https://github.com/florentbr/SeleniumBasic/issues/299">florentbr/SeleniumBasic#299</a>）</li>
+  <li><strong>.NET Framework 3.5 が必要</strong> — Windows 11 の新しい版では標準機能でなくなった
+      （<a href="https://devblogs.microsoft.com/dotnet/dotnet-framework-3-5-moves-to-standalone-deployment-in-new-versions-of-windows/">Microsoft の告知</a>）</li>
+</ul>
+<p>BrowserBasic はドライバを使わないのでバージョンずれが起きず、.NET Framework 4.8（Windows 10 1903 以降は標準搭載）で動きます。</p>
+
+<h2>使い方</h2>
+<ol>
+  <li>インストーラ <code>BrowserBasic-&lt;版&gt;.exe</code> を実行する（管理者権限は不要。自分のユーザーにだけ入ります）
+    <ul>
+      <li>同じユーザーに入っている SeleniumBasic 2.0.9.0 は自動で取り除かれます</li>
+      <li>インストール先は既存の参照設定を活かすため、従来どおり <code>%LOCALAPPDATA%\SeleniumBasic</code> です</li>
+    </ul>
+  </li>
+  <li>Excel などの既存マクロをそのまま実行する。参照設定（Selenium Type Library）も
+      <code>CreateObject("Selenium.ChromeDriver")</code> もそのままで動きます</li>
+</ol>
+<pre><code>Dim driver As New Selenium.ChromeDriver
+driver.Start "chrome"
+driver.Get "https://example.com/"
+Debug.Print driver.Title
+driver.Quit</code></pre>
+<p>インストーラは <a href="https://github.com/Ryujiyasu/BrowserBasic/actions">GitHub Actions の成果物</a>から取得するか、
+<code>tools\build-setup.ps1</code> で自分でビルドできます（Visual Studio Build Tools と Inno Setup 6 が必要）。</p>
+
+<h2>chromedriver 方式に戻すには</h2>
+<p>環境変数 <code>SELENIUMBASIC_DRIVER=chromedriver</code> を設定すると、すべてのマクロが従来のドライバ方式で動きます
+（マクロごとなら <code>driver.SetCapability "seleniumbasic:driver", "chromedriver"</code>）。
+インストーラはドライバを含まないので、このときは chromedriver.exe / edgedriver.exe を自分でインストール先に置いてください。</p>
+
+<h2>対応範囲</h2>
+<ul>
+  <li><strong>Chrome と Edge</strong> に対応します。Firefox・IE・Opera・PhantomJS には手を入れていません</li>
+  <li>既に開いている Chrome への接続（<code>SetCapability "debuggerAddress", "127.0.0.1:9222"</code>）にも対応します</li>
+  <li>互換の確かめ方と結果は <a href="https://github.com/Ryujiyasu/BrowserBasic/blob/master/tests/macros/README.md">tests/macros/README.md</a> にあります。
+      実際のマクロでよく使われる操作を VBScript / Excel マクロで再現し、元の 2.0.9.0 + chromedriver と結果を突き合わせています</li>
 </ul>
 
-<p><strong>This project provides:</strong></p>
-
+<h2>既知の制約</h2>
 <ul>
-<li>A COM library to use Selenium with Excel in the Visual Basic Editor or within a visual basic script (VBS).</li>
-<li>The Selenium IDE plugin with new formatters to convert recorded actions to the VBA/VBS programming language.</li>
-<li>All the Selenium 2 commands</li>
-<li>A console application to run scripts</li>
-<li>A simple and quick way to drive Firefox, IE, Chrome, Opera and PhantomJS (headless webkit).</li>
+  <li><strong>Chrome 136 以降、普段使いのプロファイル（既定のユーザーデータフォルダ）ではリモートデバッグが無効</strong>です
+      （<a href="https://developer.chrome.com/blog/remote-debugging-port">Chrome の告知</a>）。
+      <code>SetProfile</code> で普段のプロファイルを指定してログイン状態を使い回すマクロは、BrowserBasic でも chromedriver でも動きません。
+      別のプロファイルフォルダを指定すれば動きます</li>
+  <li>会社のポリシーで <code>RemoteDebuggingAllowed</code> が無効にされている環境では、BrowserBasic もドライバ方式も動きません</li>
+  <li>.NET Framework 4.8 が必要です</li>
 </ul>
 
-<h3>
-<a id="download-page" class="anchor" href="#download-page" aria-hidden="true"><span class="octicon octicon-link"></span></a>Download</h3>
-<p><a href="https://github.com/florentbr/SeleniumBasic/releases/latest">Release page</a> 
+<h2>名前とライセンス</h2>
+<ul>
+  <li>BSD-3-Clause です。元の作者 Florent BREHERET（florentbr）の著作権表示は
+      <a href="https://github.com/Ryujiyasu/BrowserBasic/blob/master/LICENSE.txt">LICENSE.txt</a> にそのまま残しています</li>
+  <li>ProgID・型ライブラリ名の「Selenium」は既存マクロとの互換のために残しているもので、
+      BrowserBasic は Selenium プロジェクト（Software Freedom Conservancy）とも florentbr 氏とも関係ありません</li>
+</ul>
 
-<h3>
-<a id="issue-tracker" class="anchor" href="#issue-tracker" aria-hidden="true"><span class="octicon octicon-link"></span></a>Bug tracker</h3>
-<p><a href="https://github.com/florentbr/SeleniumBasic/issues">Report an issue</a> 
+</main>
 
-<h3>
-<a id="third-party-software" class="anchor" href="#third-party-software" aria-hidden="true"><span class="octicon octicon-link"></span></a>Third party software</h3>
+<footer>
+  BrowserBasic — BSD-3-Clause. Based on SeleniumBasic © 2015 florentbr.
+</footer>
 
-<p><a href="https://github.com/SeleniumHQ/selenium">Selenium</a> - Software Freedom Conservancy<br>
-<a href="https://sites.google.com/a/chromium.org/chromedriver">Chrome driver</a> - New BSD License<br>
-<a href="https://github.com/operasoftware/operachromiumdriver">Opera driver</a> - Creative Commons Attribution 3.0 Unported license<br>
-<a href="http://phantomjs.org/">PhantomJs web stack</a> - BSD license<br></p>
-
-<h3>
-<a id="tested-environments" class="anchor" href="#tested-environments" aria-hidden="true"><span class="octicon octicon-link"></span></a>Tested environments</h3>
-
-<p>Windows 8.1 / Excel 2010 32-bit / Firefox 39 / Selenium IDE 2.9.0<br>
-Windows 7 / Excel 2010 32-bit / Firefox 39 / Selenium IDE 2.9.0<br>
-Windows XP / Excel 2003 / Firefox 39 / Selenium IDE 2.9.0<br></p>
-
-<h3>
-<a id="authors-and-contributors" class="anchor" href="#authors-and-contributors" aria-hidden="true"><span class="octicon octicon-link"></span></a>Authors and Contributors</h3>
-
-<p>Florent BREHERET</p>
-      </section>
-    </div>
-
-    <!-- FOOTER  -->
-    <div id="footer_wrap" class="outer">
-      <footer class="inner">
-        <p class="copyright">Seleniumbasic maintained by <a href="https://github.com/florentbr">florentbr</a></p>
-        <p>Published with <a href="https://pages.github.com">GitHub Pages</a></p>
-      </footer>
-    </div>
-
-    
-
-  </body>
+</body>
 </html>
