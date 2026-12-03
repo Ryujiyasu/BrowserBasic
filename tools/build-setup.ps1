@@ -13,7 +13,7 @@
   powershell -File tools\build-setup.ps1
   powershell -File tools\build-setup.ps1 -AppVersion 2.1.0
 #>
-# Copyright (c) 2026, the SeleniumBasic fork contributors. BSD-3-Clause (see LICENSE.txt).
+# Copyright (c) 2026, the BrowserBasic contributors. BSD-3-Clause (see LICENSE.txt).
 param(
     [string]$AppVersion,
     [string]$OutDir = '.'

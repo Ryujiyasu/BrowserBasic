@@ -1,4 +1,4 @@
-# Copyright (c) 2026, the SeleniumBasic fork contributors. BSD-3-Clause (see LICENSE.txt).
+# Copyright (c) 2026, the BrowserBasic contributors. BSD-3-Clause (see LICENSE.txt).
 #
 # Runs every tests/macros/*.vbs through cscript against the local test pages
 # and writes a summary. Each macro is a self-authored stand-in for a pattern

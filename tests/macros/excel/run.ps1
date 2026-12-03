@@ -1,4 +1,4 @@
-# Copyright (c) 2026, the SeleniumBasic fork contributors. BSD-3-Clause (see LICENSE.txt).
+# Copyright (c) 2026, the BrowserBasic contributors. BSD-3-Clause (see LICENSE.txt).
 #
 # Runs CorpusExcel.bas in Excel without opening the VBE by hand: a new Excel
 # instance, a new workbook, a reference to "Selenium Type Library", the module
