@@ -5,7 +5,7 @@ namespace Selenium.Core {
     class RemoteSession {
 
         public readonly bool IsLocal;
-        public readonly RemoteServer server;
+        public readonly IRemoteServer server;
         public readonly Mouse mouse;
         public readonly Keyboard keyboard;
         public readonly WindowContext windows;
@@ -20,7 +20,10 @@ namespace Selenium.Core {
         private string _id = null;
         private string _uri = null;
 
-        public RemoteSession(string address, bool islocal, Timeouts timeouts) {
+        public RemoteSession(string address, bool islocal, Timeouts timeouts)
+            : this(new RemoteServer(address, islocal, timeouts.Server), islocal, timeouts) { }
+
+        public RemoteSession(IRemoteServer server, bool islocal, Timeouts timeouts) {
             this.IsLocal = islocal;
             this.windows = new WindowContext(this);
             this.mouse = new Mouse(this);
@@ -31,7 +34,7 @@ namespace Selenium.Core {
             this.frame = new FrameContext(this);
             this.manage = new Manage(this);
             this.touchscreen = new TouchScreen(this);
-            this.server = new RemoteServer(address, islocal, timeouts.Server);
+            this.server = server;
         }
 
         public string Id {

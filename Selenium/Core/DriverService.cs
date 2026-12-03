@@ -49,7 +49,7 @@ namespace Selenium.Core {
         /// <summary>
         /// Stops the service.
         /// </summary>
-        public void Quit(RemoteServer server) {
+        public void Quit(IRemoteServer server) {
             if (_process == null || _process.HasExited)
                 return;
 

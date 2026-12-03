@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace Selenium.Core {
 
-    class RemoteServer {
+    class RemoteServer : IRemoteServer {
 
         const string JSON_MIME_TYPE = "application/json";
         const string HEADER_CONTENT_TYPE = "application/json;charset=UTF-8";
@@ -148,24 +148,29 @@ namespace Selenium.Core {
                     response.Close();
             }
 
-            if (responseDict != null) {
-                //Evaluate the status and error
-                int statusCode = (int)responseDict["status"];
-                if (statusCode != 0) {
-                    object errorObject = responseDict["value"];
-                    Dictionary errorAsDict = errorObject as Dictionary;
-                    string errorMessage;
-                    if (errorAsDict != null) {
-                        errorMessage = errorAsDict["message"] as string;
-                    } else {
-                        errorMessage = errorObject as string;
-                    }
-                    SeleniumError error = Errors.WebRequestError.Select(statusCode, errorMessage);
-                    error.ResponseData = responseDict;
-                    throw error;
-                }
-            }
+            if (responseDict != null)
+                ThrowOnError(responseDict);
             return responseDict;
+        }
+
+        /// <summary>
+        /// Raises the error a JSON Wire response with a non-zero status stands for.
+        /// </summary>
+        internal static void ThrowOnError(Dictionary responseDict) {
+            int statusCode = (int)responseDict["status"];
+            if (statusCode != 0) {
+                object errorObject = responseDict["value"];
+                Dictionary errorAsDict = errorObject as Dictionary;
+                string errorMessage;
+                if (errorAsDict != null) {
+                    errorMessage = errorAsDict["message"] as string;
+                } else {
+                    errorMessage = errorObject as string;
+                }
+                SeleniumError error = Errors.WebRequestError.Select(statusCode, errorMessage);
+                error.ResponseData = responseDict;
+                throw error;
+            }
         }
 
         private HttpWebRequest CreateHttpWebRequest(RequestMethod method, string url, JSON data) {

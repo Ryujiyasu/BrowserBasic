@@ -4,7 +4,10 @@
 # and writes a summary. Each macro is a self-authored stand-in for a pattern
 # that real SeleniumBasic macros use (see README.md here).
 #
-#   powershell -File tests\macros\run.ps1 [-Browser chrome|edge] [-Headless] [-Out results]
+#   powershell -File tests\macros\run.ps1 [-Browser chrome|edge] [-Headless] [-Out results] [-Require regex]
+#
+# -Require: only the macros whose name matches must pass for the exit code to
+# be 0 (the others still run and are reported). Without it, all must pass.
 #
 # Selenium.dll must already be registered for COM (regasm /codebase /tlb, or
 # the installer). The pages are served from tests\macros\pages on port 8765
@@ -14,7 +17,8 @@ param(
     [string]$Browser = 'chrome',
     [switch]$Headless,
     [string]$Out = (Join-Path $PSScriptRoot 'results'),
-    [int]$Port = 8765
+    [int]$Port = 8765,
+    [string]$Require = ''
 )
 $ErrorActionPreference = 'Stop'
 
@@ -67,6 +71,10 @@ try {
                                     Passed = $pass; Failed = $fail; Seconds = $seconds }
         # A macro that died before Quit leaves its browser and driver behind.
         Get-Process chromedriver, edgedriver, msedgedriver -ErrorAction SilentlyContinue | Stop-Process -Force
+        # ... or, without a driver, the browser it started on a temporary profile.
+        Get-CimInstance Win32_Process -Filter "Name='chrome.exe' or Name='msedge.exe'" |
+            Where-Object { $_.CommandLine -match '\\Selenium\\cdp_[0-9a-f]{32}' } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     }
 } finally {
     Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
@@ -81,4 +89,11 @@ Write-Host $summary
 
 $failed = @($rows | Where-Object Status -ne 'pass').Count
 Write-Host "$($rows.Count - $failed) of $($rows.Count) macros passed"
+if ($Require) {
+    $required = @($rows | Where-Object { $_.Macro -match $Require })
+    $missed = @($required | Where-Object Status -ne 'pass')
+    Write-Host "$($required.Count - $missed.Count) of $($required.Count) required macros passed ($Require)"
+    if ($required.Count -eq 0 -or $missed.Count -gt 0) { exit 1 }
+    exit 0
+}
 if ($failed -gt 0) { exit 1 }

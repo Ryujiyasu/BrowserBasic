@@ -198,6 +198,13 @@
     <Compile Include="Common\TableElement.cs" />
     <Compile Include="Internal\ExcelExt.cs" />
     <Compile Include="Core\RemoteServer.cs" />
+    <Compile Include="Core\IRemoteServer.cs" />
+    <Compile Include="Core\Cdp\CdpBrowser.cs" />
+    <Compile Include="Core\Cdp\CdpConnection.cs" />
+    <Compile Include="Core\Cdp\CdpKeyboard.cs" />
+    <Compile Include="Core\Cdp\CdpScripts.cs" />
+    <Compile Include="Core\Cdp\CdpServer.cs" />
+    <Compile Include="Core\Cdp\CdpService.cs" />
     <Compile Include="Internal\IOExt.cs" />
     <Compile Include="Internal\EndPointExt.cs" />
     <Compile Include="Internal\ObjExt.cs" />
