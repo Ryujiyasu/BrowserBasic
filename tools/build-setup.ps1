@@ -29,7 +29,9 @@ if (-not (Test-Path "${env:ProgramFiles(x86)}\Reference Assemblies\Microsoft\Fra
     $common += "/p:FrameworkPathOverride=$env:WINDIR\Microsoft.NET\Framework\v4.0.30319"
 }
 
-& $msbuild "$repo\Selenium\Selenium.csproj" @common /p:SignAssembly=true /p:AssemblyOriginatorKeyFile=key.snk
+# Rebuild: after an unsigned build (CI builds one first), msbuild sees nothing
+# changed and would keep the unsigned DLL.
+& $msbuild "$repo\Selenium\Selenium.csproj" /t:Rebuild @common /p:SignAssembly=true /p:AssemblyOriginatorKeyFile=key.snk
 if ($LASTEXITCODE -ne 0) { throw "the build of Selenium failed: $LASTEXITCODE" }
 & $msbuild "$repo\VbsConsole\VbsConsole.csproj" @common
 if ($LASTEXITCODE -ne 0) { throw "the build of VbsConsole failed: $LASTEXITCODE" }
