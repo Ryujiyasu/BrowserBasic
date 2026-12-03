@@ -99,12 +99,43 @@ Measured on 2026-12-03, Chrome 158, both references, this build on Chrome and Ed
   - **Commands after the last window is closed:** with chromedriver 158, 2.0.9.0 cannot read the error and raises Err.Number 0. This build ends the session and raises 6, as 2.21 did.
   - **`LocationInView` on Edge:** Edge's viewport is shorter than Chrome's, so the value differs.
 
+Edge reference, measured 2026-12-04 (Edge 158.0.4370.45, headed). It is 2.0.9.0 with msedgedriver 158 renamed to `edgedriver.exe`, the usual way to run `Selenium.EdgeDriver` today:
+
+- 16 of 17 macros pass.
+- `10_options` fails: the window is 945 px wide instead of 900. 2.0.9.0's EdgeDriver sends an empty `edgeOptions`: `AddArgument` (and `SetPreference`) never reach the browser, so `--window-size` has no effect.
+- This build passes the same 17 macros, because it hands the arguments to Edge.
+- `driver.Start` did not fail in 34 runs on this PC (17 on Chrome, 17 on Edge).
+
 ## Excel
 
-`excel/CorpusExcel.bas` covers what only Excel can show: `AsTable.ToExcel` and `WebElements.Text.ToExcel` into a sheet. CI has no Excel, so run it by hand on a Windows PC with Excel:
+`excel/CorpusExcel.bas` covers what only Excel can show: `AsTable.ToExcel` and `WebElements.Text.ToExcel` into a sheet, and the early-bound `Dim driver As New Selenium.ChromeDriver`. CI has no Excel, so run it on a Windows PC with Excel:
 
+```powershell
+powershell -File tests\macros\excel\run.ps1
+```
+
+`run.ps1` does the following:
+- It serves the pages and starts a new Excel.
+- It sets the reference to "Selenium Type Library", imports the module and runs `RunAllText`.
+- It prints the PASS / FAIL lines and writes them to `excel\excel.log`.
+- While it runs, it turns on "Trust access to the VBA project object model" for the current user, then sets it back.
+
+By hand:
 1. Import the module in the VBE.
 2. Set a reference to "Selenium Type Library".
-3. Run `RunAll` with the pages served as above.
+3. Run `RunAll` with the pages served as above. The results go to the Immediate window.
 
-The file is saved in Shift_JIS (CP932) so that the VBE imports it as is.
+An error in one test is reported as a FAIL line, and the next test still runs. The file is saved in Shift_JIS (CP932), so the VBE imports it as is.
+
+### Results (2026-12-04, Excel 16 64-bit, Chrome 158 headed, Windows 11)
+
+| Build | Result |
+|---|---|
+| This build, installed with `SeleniumBasicSetup.iss`, no driver | 6 of 6 |
+| Released 2.0.9.0 with chromedriver 158 | `early-bound login` passes. `TableToExcel` and `TextListToExcel` fail with 1004 (0x800A03EC) |
+
+**Why 2.0.9.0 fails:** before it wrote to the range it was given, `ToExcel` took "the" running Excel from the running object table and read its `Worksheets`. On that PC this was another Excel, left over by automation, with no workbook open.
+
+**The fix in this build:** it writes to the range or sheet it is given (`Selenium\Internal\ExcelExt.cs`). The result changes only where 2.0.9.0 raised that error.
+
+**Not checked yet:** whether 2.0.9.0 passes when that leftover Excel is closed.

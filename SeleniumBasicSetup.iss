@@ -1,24 +1,50 @@
+﻿; Installer of the driverless build, for the current user without administrator
+; rights (PrivilegesRequired=lowest). Build it with tools\build-setup.ps1.
+;
+; Compared with the 2.0.9.0 installer:
+;  - no drivers (chromedriver, edgedriver, IE, Opera, PhantomJS, Firefox) and no
+;    Firefox add-on: Chrome and Edge are driven over the DevTools Protocol;
+;  - the assembly needs .NET Framework 4.8 (registered with RuntimeVersion
+;    v4.0.30319), so no *.exe.config is written next to cscript, wscript or
+;    the Office programs, and no Office file-version patch is applied;
+;  - no Internet Explorer settings are changed;
+;  - an installed 2.0.9.0 of the same scope (this user, or all users) is
+;    uninstalled first: both register the same CLSIDs, and its uninstaller
+;    would remove this build's registration later on.
+; The COM registration itself (SeleniumBasicSetup.pas, from
+; tools\gen-registration.ps1) writes the same keys as 2.0.9.0's.
 
-#define ASSEMBLY_PATH ".\Selenium\bin\Release\Selenium.dll"
-#define ASSEMBLY_VERSION GetFileVersion(ASSEMBLY_PATH) 
+#ifndef BinDir
+  #define BinDir ".\Selenium\bin\Release"
+#endif
+#define ASSEMBLY_PATH BinDir + "\Selenium.dll"
+#define ASSEMBLY_VERSION GetVersionNumbersString(ASSEMBLY_PATH)
 
-#define AppName "Selenium"
-#define AppID "{{0277FC34-FD1B-4616-BB19-1FDB7381B291}"
-#define AppLongName "Selenium Basic"
-#define AppPublisher "Florent BREHERET"
-#define AppURL "https://github.com/florentbr/SeleniumBasic"
+; The product name is not decided yet; it must not be "Selenium" alone.
+#ifndef AppLongName
+  #define AppLongName "Driverless Basic (working name)"
+#endif
+#ifndef AppVersion
+  #define AppVersion ASSEMBLY_VERSION
+#endif
+#define AppID "{{F1B845D3-D89F-483A-AD0B-9C486CB2BDA1}"
+#define OriginalAppID "{{0277FC34-FD1B-4616-BB19-1FDB7381B291}"
+#define AppPublisher "SeleniumBasic fork contributors"
+#define AppURL "https://github.com/Ryujiyasu/SeleniumBasic"
+; The folder of 2.0.9.0, where macros and how-tos expect the files.
 #define AppFolder "SeleniumBasic"
-#define AppSetupFilename "SeleniumBasic-" + ASSEMBLY_VERSION
+#ifndef OutputBaseName
+  #define OutputBaseName "SeleniumBasic-driverless-" + AppVersion
+#endif
 
 [Setup]
-
 AppId={#AppID}
-PrivilegesRequired=lowest 
+PrivilegesRequired=lowest
 AppName={#AppLongName}
-AppVersion={#ASSEMBLY_VERSION}
-AppVerName={#AppLongName}
+AppVersion={#AppVersion}
+AppVerName={#AppLongName} {#AppVersion}
 VersionInfoVersion={#ASSEMBLY_VERSION}
-VersionInfoTextVersion={#ASSEMBLY_VERSION}
+VersionInfoTextVersion={#AppVersion}
 AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}
@@ -30,179 +56,64 @@ UsePreviousSetupType=yes
 DefaultGroupName={#AppLongName}
 DisableProgramGroupPage=yes
 LicenseFile=.\LICENSE.txt
-OutputDir="."
-OutputBaseFilename={#AppSetupFilename}
-;Compression=zip
+OutputDir=.
+OutputBaseFilename={#OutputBaseName}
 Compression=lzma2
 SolidCompression=yes
 DirExistsWarning=no
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesInstallIn64BitMode=x64compatible
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 
 [CustomMessages]
-MsgNETFrameworkNotInstalled=Microsoft .NET Framework 3.5 installation was Not detected. 
-MsgRegistryWriteFailure=Failed to register the library due to insufficient privileges. 
-MsgFileNotFound=File Not found: %1. 
-MsgCOMInvokeFailed=Installation failed. The installer was unable to call the registered library. 
+english.MsgNETFrameworkNotInstalled=Microsoft .NET Framework 4.8 was not found. It comes with Windows 10 1903 and later; on older systems install it from Microsoft first.
+japanese.MsgNETFrameworkNotInstalled=Microsoft .NET Framework 4.8 が見つかりません。Windows 10 1903 以降には標準で入っています。それより前の Windows では、先に Microsoft から入手して入れてください。
+english.MsgRegistryWriteFailure=Failed to register the library due to insufficient privileges.
+japanese.MsgRegistryWriteFailure=権限が足りないため、ライブラリを登録できませんでした。
+english.GroupHomePage=Project home page
+japanese.GroupHomePage=プロジェクトのページ
 
 [Components]
-Name: "pkg_core"; Description: ".Net core libraries";                         Types: full compact custom; Flags: fixed;
-Name: "pkg_doc";  Description: "Templates and examples";                      Types: full compact custom;
-Name: "pkg_cons"; Description: "Enhanced console runner for VBScript files";  Types: full compact custom;
-Name: "pkg_ff";   Description: "WebDriver for Firefox";                       Types: full custom;
-Name: "pkg_cr";   Description: "WebDriver for Chrome";                        Types: full custom;
-Name: "pkg_op";   Description: "WebDriver for Opera";                         Types: full custom;
-Name: "pkg_ie";   Description: "WebDriver for Internet Explorer";             Types: full custom;
-Name: "pkg_edg";  Description: "WebDriver for Microsoft Edge";                Types: full custom;
-Name: "pkg_pjs";  Description: "WebDriver for PhantomJS (headless browser)";  Types: full custom;
-Name: "pkg_ide";  Description: "SeleniumIDE plugin for Firefox";              Types: full custom;
+Name: "pkg_core"; Description: ".NET library and type libraries";              Types: full compact custom; Flags: fixed;
+Name: "pkg_doc";  Description: "Templates and examples";                       Types: full compact custom;
+Name: "pkg_cons"; Description: "Enhanced console runner for VBScript files";   Types: full compact custom;
 
-[Files]                                                                                             
-Source: "Selenium\bin\Release\Selenium.dll";   DestDir: "{app}"; Flags: ignoreversion; Components: pkg_core;
-Source: "Selenium\bin\Release\Selenium.pdb";   DestDir: "{app}"; Flags: ignoreversion; Components: pkg_core;
-Source: "Selenium\bin\Release\Selenium32.tlb"; DestDir: "{app}"; Flags: ignoreversion; Components: pkg_core;
-Source: "Selenium\bin\Release\Selenium64.tlb"; DestDir: "{app}"; Flags: ignoreversion; Components: pkg_core; Check: IsWin64;
+[Files]
+Source: "{#BinDir}\Selenium.dll";   DestDir: "{app}"; Flags: ignoreversion; Components: pkg_core;
+Source: "{#BinDir}\Selenium.pdb";   DestDir: "{app}"; Flags: ignoreversion; Components: pkg_core;
+Source: "{#BinDir}\Selenium.xml";   DestDir: "{app}"; Flags: ignoreversion; Components: pkg_core;
+Source: "{#BinDir}\Selenium32.tlb"; DestDir: "{app}"; Flags: ignoreversion; Components: pkg_core;
+Source: "{#BinDir}\Selenium64.tlb"; DestDir: "{app}"; Flags: ignoreversion; Components: pkg_core; Check: IsWin64;
 
-Source: "Selenium\bin\Help\Selenium.chm"; DestDir: "{app}"; Flags: ignoreversion; Components: pkg_core;                                                                                                    
-
-Source: "LICENSE.txt";   DestDir: "{app}"; Flags: ignoreversion overwritereadonly ; Attribs:readonly;
-Source: "CHANGELOG.txt"; DestDir: "{app}"; Flags: ignoreversion overwritereadonly ; Attribs:readonly;
+Source: "LICENSE.txt";   DestDir: "{app}"; Flags: ignoreversion overwritereadonly; Attribs: readonly;
+Source: "CHANGELOG.txt"; DestDir: "{app}"; Flags: ignoreversion overwritereadonly; Attribs: readonly;
 
 Source: "VbsConsole\bin\Release\vbsc.exe"; DestDir: "{app}"; Flags: ignoreversion; Components: pkg_cons;
 
-;drivers
-Source: "References\firefoxdriver.xpi"; DestDir: "{app}"; Flags: ignoreversion; Components: pkg_ff;
-Source: "References\chromedriver.exe";  DestDir: "{app}"; Flags: ignoreversion; Components: pkg_cr;
-Source: "References\operadriver.exe";   DestDir: "{app}"; Flags: ignoreversion; Components: pkg_op;
-Source: "References\phantomjs.exe";     DestDir: "{app}"; Flags: ignoreversion; Components: pkg_pjs;
-Source: "References\iedriver.exe";      DestDir: "{app}"; Flags: ignoreversion; Components: pkg_ie;
-;Source: "References\iedriver64.exe";    DestDir: "{app}"; Flags: ignoreversion; Components: pkg_ie;  Check: IsWin64;
-Source: "References\edgedriver.exe";    DestDir: "{app}"; Flags: ignoreversion; Components: pkg_edg;
-
-;Firefox extensions
-Source: "FirefoxAddons\bin\extensions.xpi"; DestDir: "{app}"; Flags: ignoreversion; Components: pkg_ide;
-
-;examples                                                                                                                                                     
-Source: "Scripts\*.*" ;               DestDir: "{app}\Scripts";             Flags: ignoreversion overwritereadonly; Attribs:readonly; Components: pkg_core;
-Source: "Templates\*.vbs" ;           DestDir: "{app}\Templates";           Flags: ignoreversion overwritereadonly; Attribs:readonly; Components: pkg_doc;
-Source: "Templates\Xlbin\*.xlt";      DestDir: "{app}\Templates";           Flags: ignoreversion overwritereadonly; Attribs:readonly; Components: pkg_doc; Check: HasOldExcel
-Source: "Templates\*.xltm" ;          DestDir: "{app}\Templates";           Flags: ignoreversion overwritereadonly; Attribs:readonly; Components: pkg_doc; Check: HasNewExcel
-Source: "Templates\*.au3" ;           DestDir: "{app}\Templates";           Flags: ignoreversion overwritereadonly; Attribs:readonly; Components: pkg_doc; Check: HasAutoIt
-Source: "Examples\VBScript\*.vbs";    DestDir: "{app}\Examples\VBScript";   Flags: ignoreversion overwritereadonly; Attribs:readonly; Components: pkg_doc; 
-Source: "Examples\JavaScript\*.js";   DestDir: "{app}\Examples\JavaScript"; Flags: ignoreversion overwritereadonly; Attribs:readonly; Components: pkg_doc;
-Source: "Examples\Excel\Xlbin\*.xls"; DestDir: "{app}\Examples\Excel";      Flags: ignoreversion overwritereadonly; Attribs:readonly; Components: pkg_doc; Check: HasOldExcel
-Source: "Examples\Excel\*.xlsm";      DestDir: "{app}\Examples\Excel";      Flags: ignoreversion overwritereadonly; Attribs:readonly; Components: pkg_doc; Check: HasNewExcel
-Source: "Examples\AutoIt\*.au3";      DestDir: "{app}\Examples\AutoIt";     Flags: ignoreversion overwritereadonly; Attribs:readonly; Components: pkg_doc; Check: HasAutoIt
-
-;copy config file
-Source: "References\exe.config" ; DestDir: "{sys}";      DestName: "wscript.exe.config"; Flags: ignoreversion uninsneveruninstall; Check: HasPrivileges;
-Source: "References\exe.config" ; DestDir: "{sys}";      DestName: "cscript.exe.config"; Flags: ignoreversion uninsneveruninstall; Check: HasPrivileges;
-Source: "References\exe.config" ; DestDir: "{syswow64}"; DestName: "wscript.exe.config"; Flags: ignoreversion uninsneveruninstall; Check: IsWin64 And HasPrivileges;
-Source: "References\exe.config" ; DestDir: "{syswow64}"; DestName: "cscript.exe.config"; Flags: ignoreversion uninsneveruninstall; Check: IsWin64 And HasPrivileges;
-Source: "References\exe.config" ; DestDir: "{code:GetAppFolder|excel.exe}";    DestName: "EXCEL.EXE.CONFIG";    Flags: ignoreversion uninsneveruninstall; Check: HasPrivileges And HasApp('excel.exe');
-Source: "References\exe.config" ; DestDir: "{code:GetAppFolder|winword.exe}";  DestName: "WINWORD.EXE.CONFIG";  Flags: ignoreversion uninsneveruninstall; Check: HasPrivileges And HasApp('winword.exe');
-Source: "References\exe.config" ; DestDir: "{code:GetAppFolder|msaccess.exe}"; DestName: "MSACCESS.EXE.CONFIG"; Flags: ignoreversion uninsneveruninstall; Check: HasPrivileges And HasApp('msaccess.exe');
-Source: "References\exe.config" ; DestDir: "{code:GetAppFolder|outlook.exe}";  DestName: "OUTLOOK.EXE.CONFIG";  Flags: ignoreversion uninsneveruninstall; Check: HasPrivileges And HasApp('outlook.exe');
+;scripts, templates and examples (the Chrome and Edge ones: no driver ships for the others)
+Source: "Scripts\RunCleaner.vbs";  DestDir: "{app}\Scripts"; Flags: ignoreversion overwritereadonly; Attribs: readonly; Components: pkg_core;
+Source: "Scripts\StartChrome.vbs"; DestDir: "{app}\Scripts"; Flags: ignoreversion overwritereadonly; Attribs: readonly; Components: pkg_core;
+Source: "Scripts\StartEdge.vbs";   DestDir: "{app}\Scripts"; Flags: ignoreversion overwritereadonly; Attribs: readonly; Components: pkg_core;
+Source: "Templates\*.vbs";         DestDir: "{app}\Templates"; Flags: ignoreversion overwritereadonly; Attribs: readonly; Components: pkg_doc;
+Source: "Templates\*.xltm";        DestDir: "{app}\Templates"; Flags: ignoreversion overwritereadonly; Attribs: readonly; Components: pkg_doc; Check: HasNewExcel
+Source: "Examples\VBScript\*(Chrome).vbs";  DestDir: "{app}\Examples\VBScript"; Flags: ignoreversion overwritereadonly; Attribs: readonly; Components: pkg_doc;
+Source: "Examples\VBScript\PageObject.vbs"; DestDir: "{app}\Examples\VBScript"; Flags: ignoreversion overwritereadonly; Attribs: readonly; Components: pkg_doc;
+Source: "Examples\Excel\*.xlsm";            DestDir: "{app}\Examples\Excel";    Flags: ignoreversion overwritereadonly; Attribs: readonly; Components: pkg_doc; Check: HasNewExcel
 
 [Icons]
-Name: "{group}\Project Home Page";  Filename: {#AppURL};                      WorkingDir: "{app}";
-Name: "{group}\Vbs Console";        Filename: "{app}\vbsc.exe";               Components: pkg_cons;
-Name: "{group}\Examples";           Filename: "{app}\Examples";               
-Name: "{group}\Templates";          Filename: "{app}\Templates";              
+Name: "{group}\{cm:GroupHomePage}"; Filename: {#AppURL}; WorkingDir: "{app}";
+Name: "{group}\Vbs Console";        Filename: "{app}\vbsc.exe"; Components: pkg_cons;
+Name: "{group}\Examples";           Filename: "{app}\Examples";  Components: pkg_doc;
+Name: "{group}\Templates";          Filename: "{app}\Templates"; Components: pkg_doc;
 Name: "{group}\RunCleaner";         Filename: "{app}\Scripts\RunCleaner.vbs";
-Name: "{group}\API documentation";  Filename: "{app}\Selenium.chm";           
-Name: "{group}\ChangeLog";          Filename: "{app}\CHANGELOG.txt";    
-Name: "{group}\Uninstall";          Filename: "{uninstallexe}"
-
-Name: "{group}\Start Firefox";      Filename: "{app}\Scripts\StartFirefox.vbs";          Components: pkg_ff;
-Name: "{group}\Start Chrome";       Filename: "{app}\Scripts\StartChrome.vbs";           Components: pkg_cr;
-Name: "{group}\Start Chrome Debug"; Filename: "{app}\Scripts\StartChromeDebug.vbs";      Components: pkg_cr;
-Name: "{group}\Start IE";           Filename: "{app}\Scripts\StartInternetExplorer.vbs"; Components: pkg_ie;
-Name: "{group}\Start Opera";        Filename: "{app}\Scripts\StartOpera.vbs";            Components: pkg_op;
-Name: "{group}\Start PhantomJS";    Filename: "{app}\Scripts\StartPhantomJS.vbs";        Components: pkg_pjs;
-
+Name: "{group}\ChangeLog";          Filename: "{app}\CHANGELOG.txt";
+Name: "{group}\Start Chrome";       Filename: "{app}\Scripts\StartChrome.vbs";
+Name: "{group}\Start Edge";         Filename: "{app}\Scripts\StartEdge.vbs";
+Name: "{group}\{cm:UninstallProgram,{#AppLongName}}"; Filename: "{uninstallexe}"
 
 [Registry]
-
-;Firefox plugins
-;Root: HKCU; Subkey: "Software\Mozilla\Firefox\Extensions"; ValueName: "{{a6fd85ed-e919-4a43-a5af-8da18bda539f}"; ValueType: string; ValueData:"{app}\selenium-ide.xpi"; Flags: uninsdeletevalue; Components: pkg_ide;
-;Root: HKCU; Subkey: "Software\Mozilla\Firefox\Extensions"; ValueName: "vbformatters@florent.breheret"; ValueType: string; ValueData:"{app}\vbformatters.xpi"; Flags: uninsdeletevalue; Components: pkg_ide;
-;Root: HKCU; Subkey: "Software\Mozilla\Firefox\Extensions"; ValueName: "implicit-wait@florent.breheret"; ValueType: string; ValueData:"{app}\implicit-wait.xpi"; Flags: uninsdeletevalue; Components: pkg_ide;
-
-;IE tweaks: Force the tabs to run in the same process as the manager process
-;Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Main"; ValueName: "TabProcGrowth"; ValueType: dword; ValueData: 0; Flags: uninsdeletevalue; Components: pkg_ie;
-
-;IE tweaks: Allow file navigation
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Main\FeatureControl\FEATURE_LOCALMACHINE_LOCKDOWN"; ValueName: "iexplore.exe"; ValueType: dword; ValueData: 0; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Main\FeatureControl\FEATURE_RESTRICT_FILEDOWNLOAD"; ValueName: "iexplore.exe"; ValueType: dword; ValueData: 0; Components: pkg_ie;
-
-;IE tweaks: Maintain a connection to the instance (for IE11)
-Root: HKCU; Subkey: "SOFTWARE\Microsoft\Internet Explorer\Main\FeatureControl\FEATURE_BFCACHE"; ValueName: "iexplore.exe"; ValueType: dword; ValueData: 0; Components: pkg_ie;
-
-;IE tweaks: Restore default zoom level
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Zoom"; ValueName: "ZoomFactor"; Flags: dontcreatekey deletevalue; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Zoom"; ValueName: "ResetTextSizeOnStartup"; ValueType: dword; ValueData: 1       ; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Zoom"; ValueName: "ResetZoomOnStartup";     ValueType: dword; ValueData: 1       ; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Zoom"; ValueName: "ResetZoomOnStartup2";    ValueType: dword; ValueData: 1       ; Components: pkg_ie;
-
-;IE tweaks: Disable enhanced protected mode
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Main"; ValueName: "Isolation";      Flags: dontcreatekey deletevalue; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Main"; ValueName: "Isolation64Bit"; Flags: dontcreatekey deletevalue; Components: pkg_ie;
-
-;IE tweaks: Disable autocomplete
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\AutoComplete"; ValueName: "AutoSuggest"; ValueType: string; ValueData: "no"; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Main"; ValueName: "Use FormSuggest";       ValueType: string; ValueData: "no"; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Main"; ValueName: "FormSuggest Passwords"; ValueType: string; ValueData: "no"; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Main"; ValueName: "FormSuggest PW Ask";    ValueType: string; ValueData: "no"; Components: pkg_ie;
-
-;IE tweaks: Disable warn
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings"; ValueName: "WarnonBadCertRecving"; ValueType: dword; ValueData: 0; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings"; ValueName: "WarnonZoneCrossing";   ValueType: dword; ValueData: 0; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings"; ValueName: "WarnOnPostRedirect";   ValueType: dword; ValueData: 0; Components: pkg_ie;
-
-;IE tweaks: Disable Check for publisher's certificate revocation
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\WinTrust\Trust Providers\Software Publishing"; ValueName: "State"; ValueType: dword; ValueData: 146944; Components: pkg_ie;
-;IE tweaks: Disable Check for server certificate revocation
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings"; ValueName: "CertificateRevocation"; ValueType: dword; ValueData: 0; Components: pkg_ie;
-;IE tweaks: Disable Check for signatures on downloaded programs
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Download"; ValueName: "CheckExeSignatures"; ValueType: string; ValueData: "no"; Components: pkg_ie;
-
-;IE tweaks: Disable Check default browser
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Main"; ValueName: "Check_Associations"; ValueType: string; ValueData: "no"; Components: pkg_ie;
-
-;IE tweaks: Disable accelerator button
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Activities"; ValueName: "NoActivities"; ValueType: dword; ValueData: 1; Components: pkg_ie;
-
-;IE tweaks: Set the same protected mode for all zones  Disable=3 Enable=0
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Main"; ValueName: "NoProtectedModeBanner"; ValueType: dword; ValueData: 1; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings\Zones\0"; ValueName: "2500"; ValueType: dword; ValueData: 3; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings\Zones\1"; ValueName: "2500"; ValueType: dword; ValueData: 3; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings\Zones\2"; ValueName: "2500"; ValueType: dword; ValueData: 3; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings\Zones\3"; ValueName: "2500"; ValueType: dword; ValueData: 3; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings\Zones\4"; ValueName: "2500"; ValueType: dword; ValueData: 3; Components: pkg_ie;
-
-;IE tweaks: Enable all cookies
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings";         ValueName: "PrivacyAdvanced"; ValueType: dword; ValueData: 1; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings\Zones\3"; ValueName: "1A10";            ValueType: dword; ValueData: 1; Components: pkg_ie;
-
-;IE tweak: Allow HTTP Basic Authentication in url
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Main\FeatureControl\FEATURE_HTTP_USERNAME_PASSWORD_DISABLE"; ValueName: "iexplore.exe"; ValueType: dword; ValueData: 0; Components: pkg_ie;
-
-;IE tweak: Turn off popup blocker
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\New Windows"; ValueName: "PopupMgr"; ValueType: dword; ValueData: 0; Components: pkg_ie;
-
-;IE tweak: Delete browsing history on exit
-Root: HKCU; Subkey: "Software\Microsoft\Internet Explorer\Privacy"; ValueName: "ClearBrowsingHistoryOnExit"; ValueType: dword; ValueData: 1; Components: pkg_ie;
-
-;IE tweak: Disable cache
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings\CACHE";             ValueName: "Persistent";  ValueType: dword; ValueData: 0;    Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings";                   ValueName: "SyncMode5";   ValueType: dword; ValueData: 3;    Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings\Url History";       ValueName: "DaysToKeep";  ValueType: dword; ValueData: 0;    Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings\5.0\Cache\Content"; ValueName: "CacheLimit";  ValueType: dword; ValueData: 2000; Components: pkg_ie;
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Internet Settings\Cache\Content";     ValueName: "CacheLimit";  ValueType: dword; ValueData: 2000; Components: pkg_ie;
-
 ;File association for the console
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\vbsc.exe"; ValueType: string; ValueData: "{app}\vbsc.exe"; Flags: deletekey uninsdeletekey; Components: pkg_cons;
 
@@ -225,20 +136,13 @@ Root: HKCU; Subkey: "Software\Microsoft\Office\{code:GetOfficeVersion|Word}.0\Wo
 Root: HKCU; Subkey: "Software\Microsoft\Office\{code:GetOfficeVersion|Word}.0\Word\Security\Trusted Locations\Selenium2";   ValueName: "Path"; ValueType: String; ValueData: "{app}\Examples";  Flags: uninsdeletekey; Check: HasWord;
 
 ;Enable WScript host in case it's been disabled
-Root: HKCU; Subkey: "Software\Microsoft\Windows Script Host\Settings"; ValueName: "Enabled"; ValueType: dword; ValueData: 1; 
-
-[Run]
-;Filename: "{app}\RegNet.exe"; Parameters: "-r"; WorkingDir: {app}; Flags: waituntilterminated runascurrentuser runhidden; StatusMsg: "Register for COM interoperability";
-Filename: "{code:GetAppPath|firefox.exe}"; Parameters: "-url ""{app}\extensions.xpi"""; WorkingDir: {app}; Flags: shellexec postinstall skipifsilent runascurrentuser; Components: pkg_ide; Check: HasFirefox; Description: "Install the Selenium IDE Addon for Firefox";
-
-[UninstallRun]
-;Filename: "{app}\RegNet.exe"; Parameters: "-u"; WorkingDir: {app}; Flags: waituntilterminated runascurrentuser runhidden; StatusMsg: "Unregister for COM interoperability"; 
+Root: HKCU; Subkey: "Software\Microsoft\Windows Script Host\Settings"; ValueName: "Enabled"; ValueType: dword; ValueData: 1;
 
 [InstallDelete]
 Type: filesandordirs; Name: "{localappdata}\Temp\Selenium"
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{app}"                         
+Type: filesandordirs; Name: "{app}"
 Type: filesandordirs; Name: "{localappdata}\Temp\Selenium"
 
 [Code]
@@ -255,7 +159,7 @@ Function HasPrivileges(): Boolean;
 Function GetRootDir(Param: String): String;
   Begin
     If ALL_USERS Then
-      Result := ExpandConstant('{pf}\{#AppFolder}')
+      Result := ExpandConstant('{commonpf}\{#AppFolder}')
     Else
       Result := ExpandConstant('{localappdata}\{#AppFolder}');
   End;
@@ -269,26 +173,6 @@ Procedure InitRootKeys();
       HK := HKCU;
       HK32 := HKCU32;
     End
-  End;
-
-Function GetAppPath(app: String): string;
-  Begin
-    RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\' + app, '', Result);
-  End;
-
-Function HasFirefox(): Boolean;
-  Begin
-    Result := FileExists(GetAppPath('firefox.exe'));
-  End;
-
-Function GetAppFolder(app: String): string;
-  Begin
-    Result := ExtractFileDir(GetAppPath(app));
-  End;
-
-Function HasApp(app: String): Boolean;
-  Begin
-    Result := GetAppPath(app) <> '';
   End;
 
 Function GetOfficeVersion(app: String): String;
@@ -317,60 +201,43 @@ Function HasNewExcel(): Boolean;
     Result := RegKeyExists(HKCR, '.xlsm');
   End;
 
-Function HasOldExcel(): Boolean;
+// .NET Framework 4.8: release 528040 or later
+Function HasFramework48(): Boolean;
+  Var release: Cardinal;
   Begin
-    Result := RegKeyExists(HKCR, '.xls') And Not RegKeyExists(HKCR, '.xlsm');
+    Result := RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', release)
+      And (release >= 528040);
   End;
 
-Function HasAutoIt(): Boolean;
-  Begin
-    Result := RegKeyExists(HKCR, '.au3');
-  End;
-
-Procedure _PatchOfficeFileVersion(Const subkey: String);
-  Var name, value: String;
-  Begin
-    name := 'Maximum File Version Number';
-    If RegQueryStringValue(HKLM, subkey, name, value) Then Begin
-        RegWriteStringValue(HKLM, subkey, 'Maximum File Version', value);
-        RegDeleteValue(HKLM, subkey, name);
-    End
-  End;
-
-Procedure PatchOfficeFileVersion();
-  Begin
-    If Not HasPrivileges() Then Exit;
-    //Excel 11
-    _PatchOfficeFileVersion('SOFTWARE\Microsoft\.NETFramework\Policy\AppPatch\v4.0.30319.00000\excel.exe\{2CCAA9FE-6884-4AF2-99DD-5217B94115DF}'); 
-    _PatchOfficeFileVersion('SOFTWARE\Microsoft\.NETFramework\Policy\AppPatch\v2.0.50727.00000\excel.exe\{2CCAA9FE-6884-4AF2-99DD-5217B94115DF}');
-    //Word 11
-    _PatchOfficeFileVersion('SOFTWARE\Microsoft\.NETFramework\Policy\AppPatch\v4.0.30319.00000\winword.exe\{2CCAA9FE-6884-4AF2-99DD-5217B94115DF}'); 
-    _PatchOfficeFileVersion('SOFTWARE\Microsoft\.NETFramework\Policy\AppPatch\v2.0.50727.00000\winword.exe\{2CCAA9FE-6884-4AF2-99DD-5217B94115DF}'); 
-  End;
-
-Procedure AssertFrameworkPresent(Const version: String);
-  Begin
-    If Not RegKeyExists(HKLM,'SOFTWARE\Microsoft\NET Framework Setup\NDP\v' + version) Then
-        RaiseException(ExpandConstant('{cm:MsgNETFrameworkNotInstalled}'));
-  End;
-
-Procedure AssertFilePresent(Const path: String);
-  Begin
-      If Not FileExists(path) Then
-          RaiseException(ExpandConstant('{cm:MsgFileNotFound,' + path +'}'));
-  End;
-
+// Uninstalls a previous installation of the same scope as this one (this
+// user, or all users). One of the other scope is left alone: it needs other
+// rights, and a registration for the user takes precedence over it.
 Function UninstallPrevious(const appid: String): Boolean;
-  Var key, name, out_cmd: String; retcode: Integer;
+  Var key, name, out_cmd, exe: String; retcode, i: Integer;
   Begin
     key := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\' + ExpandConstant(appid) + '_is1';
     name := 'UninstallString';
-    If Not RegQueryStringValue(HKLM, key, name, out_cmd) Then
-      If Not RegQueryStringValue(HKLM32, key, name, out_cmd) Then
-        If Not RegQueryStringValue(HKCU, key, name, out_cmd) Then
-          RegQueryStringValue(HKCU32, key, name, out_cmd);
-    If out_cmd <> '' Then
-        Exec('>', out_cmd + ' /SILENT /NORESTART /SUPPRESSMSGBOXES', '', SW_SHOW, ewWaitUntilTerminated, retcode);
+    If Not RegQueryStringValue(HK, key, name, out_cmd) Then
+      RegQueryStringValue(HK32, key, name, out_cmd);
+    retcode := 0;
+    If out_cmd <> '' Then Begin
+      Log('Uninstall the previous installation: ' + out_cmd);
+      Exec('>', out_cmd + ' /SILENT /NORESTART /SUPPRESSMSGBOXES', '', SW_SHOW, ewWaitUntilTerminated, retcode);
+      // The uninstaller restarts itself from a temporary copy and returns at
+      // once: wait until its entry and its own exe (deleted last) are gone,
+      // or it would still be deleting the folder while the new files are
+      // copied into it.
+      exe := RemoveQuotes(out_cmd);
+      For i := 1 To 240 Do Begin
+        If Not RegValueExists(HK, key, name) And Not RegValueExists(HK32, key, name) And Not FileExists(exe) Then
+          Break;
+        Sleep(250);
+      End;
+      If FileExists(exe) Then
+        Log('The previous uninstaller is still there after 60 s: ' + exe)
+      Else
+        Log('Previous installation removed');
+    End;
     Result := retcode = 0;
   End;
 
@@ -398,13 +265,12 @@ type
 
 Procedure RegString(Const root: Integer; Const subkey, name, value: String);
   Begin
-      //Log('REG [' + subkey + '] "' + name + '"="' + value + '"');
       If Not RegWriteStringValue(root, subkey, name, value) Then
-         RaiseException(ExpandConstant('{cm:MsgRegistryWriteFailure}')); 
+         RaiseException(ExpandConstant('{cm:MsgRegistryWriteFailure}'));
   End;
 
 // Interface registration (32/64bits Independent) :
-// 
+//
 // HKCU\Software\Classes\Interface\{ interface guid }
 //   ""=" interface name "
 //   \ProxyStubClsid32
@@ -419,28 +285,27 @@ Procedure RegInterface_(Const lib : TNetLib; Const root: Integer; Const guid, ty
   Begin
     key := 'Software\Classes\Interface\' + guid;
     RegDeleteKeyIncludingSubkeys(root, key);
-    If Not IsUninstaller Then Begin        
+    If Not IsUninstaller Then Begin
       RegString(root, key                        , ''         , typename         );
       RegString(root, key + '\ProxyStubClsid32'  , ''         , proxyStub        );
-      RegString(root, key + '\TypeLib'           , ''         , lib.Guid         ); 
-      RegString(root, key + '\TypeLib'           , 'Version'  , lib.TypeVersion  ); 
+      RegString(root, key + '\TypeLib'           , ''         , lib.Guid         );
+      RegString(root, key + '\TypeLib'           , 'Version'  , lib.TypeVersion  );
     End
   End;
 
 Procedure RegInterface(Const lib : TNetLib; Const guid, name, proxystub: String);
-  Begin        
+  Begin
     RegInterface_(lib, HK, guid, name, proxystub);
     If IsWin64 Then
       RegInterface_(lib, HK32, guid, name, proxystub);
   End;
 
 // Enumeration registration (32/64bits Shared) :
-// 
+//
 // HKCU\Software\Classes\Record\{ record guid }]
-//   ""="mscoree.dll"
 //   "Class"="Selenium.Structures.Point"
-//   "Assembly"="Selenium, Version=2.0.1.2, Culture=neutral, PublicKeyToken=null"
-//   "RuntimeVersion"="v2.0.50727"
+//   "Assembly"="Selenium, Version=2.0.9.0, Culture=neutral, PublicKeyToken=d499ab7f7ba4d827"
+//   "RuntimeVersion"="v4.0.30319"
 //   "CodeBase"="C:\...\SeleniumBasic\Selenium.dll"
 //
 Procedure RegRecord(Const lib : TNetLib; Const guid, typename: String);
@@ -451,20 +316,20 @@ Procedure RegRecord(Const lib : TNetLib; Const guid, typename: String);
     If Not IsUninstaller Then Begin
       RegString(HK, key, 'Class'           , typename     );
       RegString(HK, key, 'Assembly'        , lib.FullName );
-      RegString(HK, key, 'RuntimeVersion'  , lib.Runtime  ); 
+      RegString(HK, key, 'RuntimeVersion'  , lib.Runtime  );
       RegString(HK, key, 'CodeBase'        , lib.PathDll  );
     End
   End;
 
 // CLSID registration (32/64bits Independent) :
-// 
+//
 // Root\Software\Classes\CLSID\{ class guid }
 //   ""="Selenium.WebDriver"
 //   \InprocServer32
 //     ""="C:\Windows\System32\mscoree.dll"
 //     "Class"="Selenium.WebDriver"
-//     "Assembly"="Selenium, Version=2.0.1.2, Culture=neutral, PublicKeyToken=null"
-//     "RuntimeVersion"="v2.0.50727"
+//     "Assembly"="Selenium, Version=2.0.9.0, Culture=neutral, PublicKeyToken=d499ab7f7ba4d827"
+//     "RuntimeVersion"="v4.0.30319"
 //     "CodeBase"="C:\...\SeleniumBasic\Selenium.dll"
 //     "ThreadingModel"="Both"
 //   \Implemented Categories\{62C8FE65-4EBB-45e7-B440-6E39B2CDBF29}
@@ -473,7 +338,7 @@ Procedure RegRecord(Const lib : TNetLib; Const guid, typename: String);
 //     ""="Selenium.WebDriver"
 //   \VersionIndependentProgID
 //     ""="Selenium.WebDriver"
-// 
+//
 Procedure RegClsid(Const lib : TNetLib; Const root: Integer; Const guid, progid, typename, sysdir: String);
   Var key, skey : String;
   Begin
@@ -481,12 +346,12 @@ Procedure RegClsid(Const lib : TNetLib; Const root: Integer; Const guid, progid,
     RegDeleteKeyIncludingSubkeys(root, key);
     If Not IsUninstaller Then Begin
       RegString(root, key, '', typename);
-      
+
       skey := key + '\InprocServer32';
-      RegString(root, skey, ''               , ExpandConstant(sysdir) + '\mscoree.dll' ); 
+      RegString(root, skey, ''               , ExpandConstant(sysdir) + '\mscoree.dll' );
       RegString(root, skey, 'Class'          , typename     );
       RegString(root, skey, 'Assembly'       , lib.FullName );
-      RegString(root, skey, 'RuntimeVersion' , lib.Runtime  ); 
+      RegString(root, skey, 'RuntimeVersion' , lib.Runtime  );
       RegString(root, skey, 'CodeBase'       , lib.PathDll  );
       RegString(root, skey, 'ThreadingModel' , 'Both'       );
 
@@ -502,21 +367,21 @@ Procedure RegClsid(Const lib : TNetLib; Const root: Integer; Const guid, progid,
   End;
 
 // Class registration (32/64bits Shared) :
-// 
+//
 // HKCU\Software\Classes\[progid]
 //   ""=[progid]
 //   \CLSID
 //     ""=[class guid]
 //
 Procedure RegClass(Const lib : TNetLib; Const guid, progid, typename: String);
-  Var key, sysdir: String;
+  Var key: String;
   Begin
     key := 'Software\Classes\' + progid;
     RegDeleteKeyIncludingSubkeys(HK, key);
     If Not IsUninstaller Then Begin
       RegString(HK, key, '', progid);
       RegString(HK, key + '\CLSID', '', guid);
-    End
+    End;
 
     RegClsid(lib, HK, guid, progid, typename, '{sys}');
     If IsWin64 Then
@@ -524,7 +389,7 @@ Procedure RegClass(Const lib : TNetLib; Const guid, progid, typename: String);
   End;
 
 // TypeLib registration (32/64bits Shared) :
-// 
+//
 // HKCU\Software\Classes\TypeLib\[assembly guid]
 //   \2.0
 //     ""="App Type Library"
@@ -544,8 +409,8 @@ Procedure RegTypeLib(Const lib : TNetLib);
     RegDeleteKeyIncludingSubkeys(HK, key);
     If Not IsUninstaller Then Begin
       skey := key + '\' + lib.TypeVersion;
-      RegString(HK, skey, '', lib.Description); 
-      RegString(HK, skey + '\FLAGS'   , ''  , '0'           ); 
+      RegString(HK, skey, '', lib.Description);
+      RegString(HK, skey + '\FLAGS'   , ''  , '0'           );
       RegString(HK, skey + '\HELPDIR' , ''  , lib.Directory );
       RegString(HK, skey + '\0\win32' , ''  , lib.PathTlb32 );
       If IsWin64 Then
@@ -556,24 +421,24 @@ Procedure RegTypeLib(Const lib : TNetLib);
 Procedure RegisterAssembly();
   Var lib : TNetLib;
   Begin
-    { Includes the file generated by gen-registration.ipy }
+    { Includes the file generated by tools\gen-registration.ps1 }
     #include 'SeleniumBasicSetup.pas'
   End;
 
 //---------------------------------------------------------------------------------------
 // Workflow
 //---------------------------------------------------------------------------------------
-                   
+
 Function InitializeSetup() : Boolean;
   Begin
     ALL_USERS := HasPrivileges();
     InitRootKeys();
-    //AssertFrameworkPresent('3.5');
-    Result := True;
+    Result := HasFramework48();
+    If Not Result Then
+      SuppressibleMsgBox(ExpandConstant('{cm:MsgNETFrameworkNotInstalled}'), mbCriticalError, MB_OK, IDOK);
   End;
-      
+
 Function InitializeUninstall() : Boolean;
-  var p : string;
   Begin
     ALL_USERS := GetPreviousData('AllUsers', '') = '1';
     InitRootKeys();
@@ -594,26 +459,29 @@ Procedure CurPageChanged(CurPageID: Integer);
         lines.Insert(0, 'Install folder / All Users :')
       Else
         lines.Insert(0, 'Install folder / Current User :');
-        
+
      lines.Insert(1, ExpandConstant('{app}'));
      lines.Insert(2, '');
     End;
   End;
 
-Procedure CurStepChanged(CurStep: TSetupStep);
+// Before anything is copied, so that the folder is empty again.
+Function PrepareToInstall(var NeedsRestart: Boolean): String;
   Begin
-    If CurStep = ssInstall Then Begin
-      UninstallPrevious('SeleniumWrapper');
-      UninstallPrevious('{#AppId}');
-    End Else If CurStep = ssPostInstall Then Begin
-      RegisterAssembly();
-      PatchOfficeFileVersion();
-    End;
+    UninstallPrevious('SeleniumWrapper');
+    UninstallPrevious('{#OriginalAppID}');
+    Result := '';
   End;
 
-Procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep); 
+Procedure CurStepChanged(CurStep: TSetupStep);
   Begin
-    If CurUninstallStep = usUninstall  Then Begin
+    If CurStep = ssPostInstall Then
+      RegisterAssembly();
+  End;
+
+Procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+  Begin
+    If CurUninstallStep = usUninstall Then Begin
       RegisterAssembly(); //Only deletes the main keys
     End;
   End;
