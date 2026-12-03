@@ -20,10 +20,19 @@ namespace Selenium.Core.Cdp {
         // The switches chromedriver adds by default, so that a page sees the
         // same browser as with chromedriver (no first-run page, no popup
         // blocking, the "controlled by automated test software" bar...).
+        // The list is the one chromedriver 158 starts Chrome with, without its
+        // logging switches. --disable-backgrounding-occluded-windows matters:
+        // without it a window covered by another one counts as hidden, and the
+        // keys typed into it are dropped (6 headed browsers at once lost them
+        // in 40 of 48 SendKeys).
         static readonly string[] DEFAULT_SWITCHES = {
+            "--allow-pre-commit-input",
             "--disable-background-networking",
+            "--disable-background-timer-throttling",
+            "--disable-backgrounding-occluded-windows",
             "--disable-client-side-phishing-detection",
             "--disable-default-apps",
+            "--disable-features=IgnoreDuplicateNavs,Prewarm",
             "--disable-hang-monitor",
             "--disable-popup-blocking",
             "--disable-prompt-on-repost",
@@ -94,6 +103,11 @@ namespace Selenium.Core.Cdp {
                 }
                 if (arg.StartsWith("--remote-debugging-", StringComparison.OrdinalIgnoreCase))
                     continue;   // the endpoint is ours
+                // Chrome reads one --enable-features / --disable-features only:
+                // the macro's list joins ours, as chromedriver merges them.
+                int merged = MergeFeatures(args, arg);
+                if (merged >= 0)
+                    continue;
                 args.Add(arg);
             }
 
@@ -120,6 +134,27 @@ namespace Selenium.Core.Cdp {
             _process = Process.Start(info);
 
             WebSocketUrl = WaitForEndpoint(portFile, timeout);
+        }
+
+        /// <summary>
+        /// When arg is --enable-features=... or --disable-features=... and args
+        /// already has that switch, adds its features to it and returns its
+        /// index; otherwise returns -1.
+        /// </summary>
+        private static int MergeFeatures(SysCollections.List<string> args, string arg) {
+            foreach (string name in new[] { "--enable-features=", "--disable-features=" }) {
+                if (!arg.StartsWith(name, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                string added = arg.Substring(name.Length).Trim('"');
+                for (int i = 0; i < args.Count; i++) {
+                    if (args[i].StartsWith(name, StringComparison.OrdinalIgnoreCase)) {
+                        if (added.Length != 0)
+                            args[i] = args[i] + "," + added;
+                        return i;
+                    }
+                }
+            }
+            return -1;
         }
 
         public bool HasExited {

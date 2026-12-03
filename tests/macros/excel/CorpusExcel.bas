@@ -6,20 +6,46 @@ Option Explicit
 
 Private Const BASE_URL As String = "http://localhost:8765/"
 Private failures As Long
+Private results As String
 
 Public Sub RunAll()
     failures = 0
+    results = ""
+    ' An error in one test is reported and the next test still runs.
+    On Error Resume Next
     TableToExcel
+    ReportError "TableToExcel"
     TextListToExcel
+    ReportError "TextListToExcel"
     EarlyBoundLogin
-    Debug.Print IIf(failures = 0, "ALL PASS", failures & " FAILED")
+    ReportError "EarlyBoundLogin"
+    On Error GoTo 0
+    Report IIf(failures = 0, "ALL PASS", failures & " FAILED")
+End Sub
+
+' The same run, with the lines returned (for tests/macros/excel/run.ps1).
+Public Function RunAllText() As String
+    RunAll
+    RunAllText = results
+End Function
+
+Private Sub ReportError(test As String)
+    If Err.Number = 0 Then Exit Sub
+    Report "FAIL " & test & ": error " & Err.Number & " " & Err.Description
+    failures = failures + 1
+    Err.Clear
+End Sub
+
+Private Sub Report(line As String)
+    Debug.Print line
+    results = results & line & vbLf
 End Sub
 
 Private Sub Check(label As String, actual As Variant, expected As Variant)
     If CStr(actual) = CStr(expected) Then
-        Debug.Print "PASS " & label
+        Report "PASS " & label
     Else
-        Debug.Print "FAIL " & label & ": got [" & actual & "] want [" & expected & "]"
+        Report "FAIL " & label & ": got [" & actual & "] want [" & expected & "]"
         failures = failures + 1
     End If
 End Sub

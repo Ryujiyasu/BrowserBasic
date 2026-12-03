@@ -20,6 +20,20 @@ namespace Selenium.Internal {
         /// <param name="source">Reference, range or worksheet</param>
         /// <returns>Range</returns>
         public static IRange GetRange(object source) {
+            //A range or a worksheet already belongs to an instance of Excel: use
+            //it as given. Looking up "the" running Excel first picked another
+            //instance when there were several (or one left over by automation,
+            //with no workbook), and its Worksheets raised 1004 (0x800A03EC).
+            if (source != null && !(source is string)) {
+                Thread.CurrentThread.CurrentCulture = CULTURE_US;
+                IRange given = source as IRange;
+                if (given != null)
+                    return given;
+                IWorksheet sheet = source as IWorksheet;
+                if (sheet != null)
+                    return sheet.UsedRange;
+            }
+
             //Get a running instance of Excel or create one
             IExcel excel = ExcelExt.GetInstance();
 

@@ -104,7 +104,10 @@ namespace Selenium.Core.Cdp {
                 var segment = new ArraySegment<byte>(json.GetBuffer(), 0, json.Length);
                 Log(">>", json.GetBuffer(), json.Length);
                 lock (_sendLock) {
-                    _socket.SendAsync(segment, WebSocketMessageType.Text, true, CancellationToken.None).Wait();
+                    // Bounded like the answer: a socket that stops taking data
+                    // (the browser going away) must not hold the macro forever.
+                    if (!_socket.SendAsync(segment, WebSocketMessageType.Text, true, CancellationToken.None).Wait(timeout))
+                        throw new TimeoutException(string.Format("Could not send {0} to the browser within {1} ms", method, timeout));
                 }
                 if (interrupt == null) {
                     if (!pending.Done.WaitOne(timeout))
