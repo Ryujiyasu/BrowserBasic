@@ -12,7 +12,8 @@ On 2026-12-03 we looked at 57 real macros: 19 GitHub repositories and 38 Qiita a
 - pick from drop-downs;
 - wait for something that appears late;
 - frames, windows and dialogs;
-- JavaScript, screenshots, options before Start, missing elements, page navigation, uploads.
+- JavaScript, screenshots, options before Start, missing elements, page navigation, uploads;
+- window size, mouse and keyboard actions, cookies and storage.
 
 No code was copied from the sources, because their licences vary. Everything in this folder is BSD-3-Clause.
 
@@ -35,6 +36,8 @@ The pages they open are in `pages/` and are served locally. **No macro touches a
 | 13_errors | what a missing element does | raise:=False → Nothing; Err.Number (printed as NOTE) |
 | 14_navigation | move between pages | GoBack, GoForward, Refresh, Url |
 | 15_upload | choose a file to upload | SendKeys of a path into input[type=file] |
+| 16_actions_window | window size, mouse and keyboard actions, script timeouts, a table | Window.SetSize/Size/Maximize, Actions (Click, ClickDouble, ClickContext, DragAndDrop, KeyDown/KeyUp), Keyboard.SendKeys, Timeouts.Script, ExecuteAsyncScript, AsTable.Data |
+| 17_session_state | what else a macro reads from the page | Manage.AddCookie/Cookies/DeleteCookieByName/DeleteAllCookies, Manage.StorageLocal, PageSource, ActiveElement, Location, Size, CssValue, Equals, SwitchToParentFrame |
 
 ## Running
 

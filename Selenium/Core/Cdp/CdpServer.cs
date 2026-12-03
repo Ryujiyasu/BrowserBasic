@@ -35,9 +35,26 @@ namespace Selenium.Core.Cdp {
         private CdpConnection _conn;
         private CdpKeyboard _keyboard;
         private string _wireSessionId;
+
+        // The window (page target) commands apply to; all three are null once
+        // it is closed, until the macro switches to another window.
         private string _pageSession;
         private string _targetId;
         private string _mainFrameId;
+
+        // Window handles (target ids) in the order they were first seen, and
+        // the DevTools session and main frame of each window attached to.
+        private readonly SysCollections.List<string> _handles = new SysCollections.List<string>();
+        private readonly SysCollections.Dictionary<string, string[]> _attached = new SysCollections.Dictionary<string, string[]>();
+
+        // The frame commands apply to: the backendNodeIds of the FRAME/IFRAME
+        // elements from the top document down; empty for the top document.
+        // Replaced, never changed in place (the event thread resets it).
+        private volatile int[] _frames = new int[0];
+
+        // Mouse state for the session's mouse (moveto, click, buttondown...)
+        private double _mouseX, _mouseY;
+        private int _mouseButtons;
 
         private int _timeoutPageLoad = 60000;
         private int _timeoutScript = 30000;
@@ -193,7 +210,13 @@ namespace Selenium.Core.Cdp {
                     SetTimeout(p);
                     return null;
                 case "GET window_handle":
+                    RequireWindow();
                     return _targetId;
+                case "GET window_handles":
+                    return WindowHandles();
+                case "POST window":
+                    SwitchToWindow(p.Get("name", "") as string ?? "");
+                    return null;
             }
             if (_dialogMessage != null) {
                 // TODO(truth): compare with chromedriver 2.x, which may also dismiss the dialog.
@@ -227,7 +250,80 @@ namespace Selenium.Core.Cdp {
                 case "POST elements":
                     WaitPendingNavigation();
                     return FindElement(DocumentObject(), p, true);
+                case "POST element/active":
+                    WaitPendingNavigation();
+                    return ElementValue((string)((Dictionary)CallOn(DocumentObject(), CdpScripts.ACTIVE_ELEMENT, false))["objectId"]);
+                case "POST execute":
+                    WaitPendingNavigation();
+                    return ExecuteScript(p, false);
+                case "POST execute_async":
+                    WaitPendingNavigation();
+                    return ExecuteScript(p, true);
+                case "POST frame":
+                    WaitPendingNavigation();
+                    SwitchToFrame(p.Get("id", null));
+                    return null;
+                case "POST frame/parent":
+                    if (_frames.Length != 0) {
+                        var parent = new int[_frames.Length - 1];
+                        Array.Copy(_frames, parent, parent.Length);
+                        _frames = parent;
+                    }
+                    return null;
+                case "DELETE window":
+                    CloseWindow();
+                    return null;
+                case "GET screenshot":
+                    WaitPendingNavigation();
+                    return Page("Page.captureScreenshot", P("format", "png"))["data"];
+                case "POST back":
+                    History(-1);
+                    return null;
+                case "POST forward":
+                    History(1);
+                    return null;
+                case "POST refresh":
+                    Reload();
+                    return null;
+                case "GET source":
+                    WaitPendingNavigation();
+                    return CallOn(DocumentObject(), CdpScripts.PAGE_SOURCE, true);
+                case "GET cookie":
+                    return GetCookies();
+                case "POST cookie":
+                    AddCookie(p.Get("cookie", null) as Dictionary);
+                    return null;
+                case "DELETE cookie":
+                    foreach (Dictionary c in GetCookies())
+                        DeleteCookie((string)c["name"]);
+                    return null;
+                case "POST keys":
+                    TypeKeys(p, false);
+                    return null;
+                case "POST moveto":
+                    MoveMouse(p);
+                    return null;
+                case "POST click":
+                    MouseClick(p, 1);
+                    return null;
+                case "POST doubleclick":
+                    MouseClick(p, 2);
+                    return null;
+                case "POST buttondown":
+                    MouseButton(p, true);
+                    return null;
+                case "POST buttonup":
+                    MouseButton(p, false);
+                    return null;
             }
+            if (method == RequestMethod.DELETE && path.StartsWith("cookie/")) {
+                DeleteCookie(Uri.UnescapeDataString(path.Substring("cookie/".Length)));
+                return null;
+            }
+            if (cmd == "local_storage" || cmd == "session_storage")
+                return Storage(method, cmd == "local_storage" ? "localStorage" : "sessionStorage", seg, p, uri);
+            if (cmd == "window" && seg.Length == 5)
+                return WindowBounds(method, seg[3], seg[4], p, uri);
             throw Unknown(method, uri);
         }
 
@@ -252,9 +348,44 @@ namespace Selenium.Core.Cdp {
                     return CallOn(obj, CdpScripts.TEXT, true);
                 case "GET name":
                     return CallOn(obj, CdpScripts.TAG_NAME, true);
+                case "GET selected":
+                    return CallOn(obj, CdpScripts.IS_SELECTED, true);
+                case "GET enabled":
+                    return CallOn(obj, CdpScripts.IS_ENABLED, true);
+                case "GET displayed":
+                    return CallOn(obj, CdpScripts.IS_DISPLAYED, true);
+                case "POST submit":
+                    _navigationStarted.Reset();
+                    CallOn(obj, CdpScripts.SUBMIT, true);
+                    WaitAfterAction();
+                    return null;
+                case "GET location": {
+                    var r = (Dictionary)CallOn(obj, CdpScripts.RECT, true, false);
+                    return P("x", Round(r["x"]), "y", Round(r["y"]));
+                }
+                case "GET location_in_view": {
+                    // TODO(truth): chromedriver gives the point in the top-level viewport.
+                    var r = (Dictionary)CallOn(obj, CdpScripts.RECT, true, true);
+                    return P("x", Round(r["vx"]), "y", Round(r["vy"]));
+                }
+                case "GET size": {
+                    var r = (Dictionary)CallOn(obj, CdpScripts.RECT, true, false);
+                    return P("width", Round(r["width"]), "height", Round(r["height"]));
+                }
+                case "GET rect": {
+                    var r = (Dictionary)CallOn(obj, CdpScripts.RECT, true, false);
+                    return P("x", r["x"], "y", r["y"], "width", r["width"], "height", r["height"]);
+                }
             }
             if (method == RequestMethod.GET && sub.StartsWith("attribute/"))
                 return CallOn(obj, CdpScripts.GET_ATTRIBUTE, true, sub.Substring("attribute/".Length));
+            if (method == RequestMethod.GET && sub.StartsWith("css/"))
+                return CallOn(obj, CdpScripts.CSS_VALUE, true, sub.Substring("css/".Length));
+            if (method == RequestMethod.GET && sub.StartsWith("equals/")) {
+                // A backendNodeId names one node: equal ids, same element.
+                ResolveElement(sub.Substring("equals/".Length));
+                return sub.Substring("equals/".Length) == elementId;
+            }
             throw Unknown(method, uri);
         }
 
@@ -340,14 +471,140 @@ namespace Selenium.Core.Cdp {
                 var created = _conn.Call("Target.createTarget", P("url", "data:,"), null, _timeout);
                 targetId = (string)created["targetId"];
             }
-            var attached = _conn.Call("Target.attachToTarget", P("targetId", targetId, "flatten", true), null, _timeout);
-            _pageSession = (string)attached["sessionId"];
-            _targetId = targetId;
+            _handles.Add(targetId);
+            Activate(targetId);
+        }
 
-            Page("Page.enable", null);
-            Page("Page.bringToFront", null);
-            var tree = Page("Page.getFrameTree", null);
-            _mainFrameId = (string)((Dictionary)((Dictionary)tree["frameTree"])["frame"])["id"];
+        /// <summary>Attaches to a window (once) and makes it the one commands apply to.</summary>
+        private void Activate(string targetId) {
+            string[] page = Attach(targetId);
+            _pageSession = page[0];
+            _mainFrameId = page[1];
+            _targetId = targetId;
+            _frames = new int[0];
+            _loading = false;
+            _dialogMessage = null;
+            _dialogOpened.Reset();
+            _navigationStarted.Reset();
+            _conn.Call("Page.bringToFront", null, _pageSession, _timeout);
+        }
+
+        /// <summary>{DevTools session, main frame id} of a window, attached once.</summary>
+        private string[] Attach(string targetId) {
+            string[] page;
+            if (!_attached.TryGetValue(targetId, out page)) {
+                var attached = _conn.Call("Target.attachToTarget", P("targetId", targetId, "flatten", true), null, _timeout);
+                string session = (string)attached["sessionId"];
+                _conn.Call("Page.enable", null, session, _timeout);
+                var tree = _conn.Call("Page.getFrameTree", null, session, _timeout);
+                string mainFrame = (string)((Dictionary)((Dictionary)tree["frameTree"])["frame"])["id"];
+                page = new[] { session, mainFrame };
+                _attached[targetId] = page;
+            }
+            return page;
+        }
+
+        private void RequireWindow() {
+            if (_pageSession == null)
+                throw new WireError(23, "no such window: target window already closed");
+        }
+
+        /// <summary>
+        /// The handles of the open windows (page targets), the oldest first.
+        /// </summary>
+        private List WindowHandles() {
+            var open = new SysCollections.HashSet<string>();
+            var targets = (List)_conn.Call("Target.getTargets", null, null, _timeout)["targetInfos"];
+            foreach (Dictionary t in targets) {
+                if ((string)t.Get("type", "") != "page")
+                    continue;
+                string id = (string)t["targetId"];
+                open.Add(id);
+                if (!_handles.Contains(id))
+                    _handles.Add(id);
+            }
+            _handles.RemoveAll(id => !open.Contains(id));
+            foreach (string id in new SysCollections.List<string>(_attached.Keys))
+                if (!open.Contains(id)) _attached.Remove(id);
+            var list = new List();
+            foreach (string id in _handles)
+                list.Add(id);
+            return list;
+        }
+
+        /// <summary>
+        /// Switches to the window whose handle, or else whose window.name, is
+        /// the given name (chromedriver's order).
+        /// </summary>
+        private void SwitchToWindow(string name) {
+            var handles = WindowHandles();
+            if (_handles.Contains(name)) {
+                Activate(name);
+                WaitForLoadQuietly();
+                return;
+            }
+            foreach (string id in handles) {
+                string[] page = Attach(id);
+                var r = _conn.Call("Runtime.evaluate", P("expression", "window.name", "returnByValue", true), page[0], _timeout);
+                if (r != null && (((Dictionary)r["result"]).Get("value", null) as string) == name) {
+                    Activate(id);
+                    WaitForLoadQuietly();
+                    return;
+                }
+            }
+            throw new WireError(23, "no such window");
+        }
+
+        private void CloseWindow() {
+            RequireWindow();
+            string id = _targetId;
+            _conn.Call("Target.closeTarget", P("targetId", id), null, _timeout);
+            _attached.Remove(id);
+            _handles.Remove(id);
+            _pageSession = null;
+            _targetId = null;
+            _mainFrameId = null;
+            _frames = new int[0];
+            // TODO(truth): chromedriver ends the session when the last window closes.
+        }
+
+        /// <summary>
+        /// GET and POST /window/{handle}/size, position; POST maximize, fullscreen.
+        /// </summary>
+        private object WindowBounds(RequestMethod method, string handle, string what, Dictionary p, string uri) {
+            string target = handle == "current" ? _targetId : handle;
+            WindowHandles();
+            if (target == null || !_handles.Contains(target))
+                throw new WireError(23, "no such window");
+            var win = _conn.Call("Browser.getWindowForTarget", P("targetId", target), null, _timeout);
+            object windowId = win["windowId"];
+            var bounds = (Dictionary)win["bounds"];
+            switch (method + " " + what) {
+                case "GET size":
+                    return P("width", bounds["width"], "height", bounds["height"]);
+                case "GET position":
+                    return P("x", bounds["left"], "y", bounds["top"]);
+                case "POST size":
+                    SetBounds(windowId, bounds, P("width", Convert.ToInt32(p["width"]), "height", Convert.ToInt32(p["height"])));
+                    return null;
+                case "POST position":
+                    SetBounds(windowId, bounds, P("left", Convert.ToInt32(p["x"]), "top", Convert.ToInt32(p["y"])));
+                    return null;
+                case "POST maximize":
+                    _conn.Call("Browser.setWindowBounds", P("windowId", windowId, "bounds", P("windowState", "maximized")), null, _timeout);
+                    return null;
+                case "POST fullscreen":
+                    _conn.Call("Browser.setWindowBounds", P("windowId", windowId, "bounds", P("windowState", "fullscreen")), null, _timeout);
+                    return null;
+            }
+            throw Unknown(method, uri);
+        }
+
+        private void SetBounds(object windowId, Dictionary current, Dictionary bounds) {
+            // Size and position can only be set on a normal window.
+            if ((current.Get("windowState", "normal") as string) != "normal")
+                _conn.Call("Browser.setWindowBounds", P("windowId", windowId, "bounds", P("windowState", "normal")), null, _timeout);
+            _conn.Call("Browser.setWindowBounds", P("windowId", windowId, "bounds", bounds), null, _timeout);
         }
 
         private void OnEvent(string method, Dictionary p, string sessionId) {
@@ -360,6 +617,12 @@ namespace Selenium.Core.Cdp {
                         _loading = true;
                         _navigationStarted.Set();
                     }
+                    break;
+                case "Page.frameNavigated":
+                    // A new top-level document: commands go back to it, as with chromedriver.
+                    var frame = p.Get("frame", null) as Dictionary;
+                    if (frame != null && frame.Get("parentId", null) == null)
+                        _frames = new int[0];
                     break;
                 case "Page.frameStoppedLoading":
                     if ((string)p.Get("frameId", null) == _mainFrameId)
@@ -437,6 +700,48 @@ namespace Selenium.Core.Cdp {
             if (result.Get("loaderId", null) != null)   // not a same-document navigation
                 _loading = true;
             WaitForLoad();
+            _frames = new int[0];
+        }
+
+        /// <summary>Back (-1) or forward (1) in the history; nothing at either end.</summary>
+        private void History(int delta) {
+            WaitPendingNavigation();
+            var history = Page("Page.getNavigationHistory", null);
+            var entries = (List)history["entries"];
+            int index = Convert.ToInt32(history["currentIndex"]) + delta;
+            if (index < 0 || index >= entries.Count)
+                return;
+            var entry = (Dictionary)entries[index];
+            string url = entry.Get("url", "") as string;
+            _navigationStarted.Reset();
+            Page("Page.navigateToHistoryEntry", P("entryId", entry["id"]));
+            // A page restored from the back/forward cache, or a move within the
+            // same document, may not load: wait for the address as well.
+            _navigationStarted.WaitOne(500);
+            WaitForLoad();
+            DateTime end = DateTime.UtcNow.AddMilliseconds(_timeoutPageLoad);
+            while ((Evaluate("location.href") as string) != url && _dialogMessage == null) {
+                if (DateTime.UtcNow > end)
+                    throw new WireError(21, "timeout: the history navigation did not complete");
+                Thread.Sleep(20);
+            }
+            _frames = new int[0];
+        }
+
+        private void Reload() {
+            WaitPendingNavigation();
+            _navigationStarted.Reset();
+            Page("Page.reload", null);
+            _navigationStarted.WaitOne(Math.Min(_timeoutPageLoad, 10000));
+            WaitForLoad();
+            _frames = new int[0];
+        }
+
+        /// <summary>Waits for a load in progress in a window just switched to.</summary>
+        private void WaitForLoadQuietly() {
+            try {
+                WaitForLoad();
+            } catch (WireError) { }
         }
 
         /// <summary>
@@ -488,9 +793,142 @@ namespace Selenium.Core.Cdp {
 
         #region Elements
 
+        /// <summary>
+        /// The document of the current frame, as a remote object in that frame's
+        /// own JavaScript context (so that scripts run there see its globals).
+        /// </summary>
         private string DocumentObject() {
-            var r = Page("Runtime.evaluate", P("expression", "document", "objectGroup", OBJECT_GROUP));
-            return (string)((Dictionary)r["result"])["objectId"];
+            int[] frames = _frames;
+            if (frames.Length == 0) {
+                var r = Page("Runtime.evaluate", P("expression", "document", "objectGroup", OBJECT_GROUP));
+                return (string)((Dictionary)r["result"])["objectId"];
+            }
+            int frameElement = frames[frames.Length - 1];
+            Dictionary node;
+            try {
+                node = (Dictionary)Page("DOM.describeNode", P("backendNodeId", frameElement))["node"];
+            } catch (CdpException) {
+                throw new WireError(8, "no such frame: the frame is no longer in the page");
+            }
+            var doc = node.Get("contentDocument", null) as Dictionary;
+            if (doc == null) {
+                // Out-of-process (cross-site) frames are separate DevTools targets.
+                throw new WireError(13, "unknown error: the frame's document cannot be reached (a cross-site frame is not supported without a driver yet)");
+            }
+            var resolved = Page("DOM.resolveNode", P("backendNodeId", doc["backendNodeId"], "objectGroup", OBJECT_GROUP));
+            return (string)((Dictionary)resolved["object"])["objectId"];
+        }
+
+        /// <summary>
+        /// POST /frame: null for the top document, a number for the index of a
+        /// frame, a string for its name or id, or an element.
+        /// </summary>
+        private void SwitchToFrame(object id) {
+            if (id == null) {
+                _frames = new int[0];
+                return;
+            }
+            string frameObject;
+            var element = id as Dictionary;
+            if (element != null) {
+                string elementId = element.Get("ELEMENT", null) as string
+                    ?? element.Get("element-6066-11e4-a52e-4f735466cecf", null) as string;
+                if (elementId == null)
+                    throw new WireError(8, "no such frame");
+                frameObject = ResolveElement(elementId);
+                string tag = CallOn(frameObject, CdpScripts.TAG_NAME, true) as string;
+                if (tag != "frame" && tag != "iframe")
+                    throw new WireError(8, "no such frame: element is not a frame");
+            } else {
+                object key = id is string ? id : (object)Convert.ToInt32(id, CultureInfo.InvariantCulture);
+                var found = (Dictionary)CallOn(DocumentObject(), CdpScripts.FIND_FRAME, false, key);
+                frameObject = found.Get("objectId", null) as string;
+                if (frameObject == null)
+                    throw new WireError(8, "no such frame");
+            }
+            var node = (Dictionary)Page("DOM.describeNode", P("objectId", frameObject))["node"];
+            int[] frames = _frames;
+            var deeper = new int[frames.Length + 1];
+            Array.Copy(frames, deeper, frames.Length);
+            deeper[frames.Length] = Convert.ToInt32(node["backendNodeId"], CultureInfo.InvariantCulture);
+            _frames = deeper;
+        }
+
+        /// <summary>POST /execute and /execute_async.</summary>
+        private object ExecuteScript(Dictionary p, bool isAsync) {
+            string script = p.Get("script", "") as string ?? "";
+            var elements = new SysCollections.List<string>();
+            object args = ReplaceElements(p.Get("args", null) ?? new List(), elements);
+
+            var callArgs = new List();
+            callArgs.Add(P("value", args));
+            callArgs.Add(P("value", isAsync));
+            callArgs.Add(P("value", _timeoutScript));
+            foreach (string obj in elements)
+                callArgs.Add(P("objectId", obj));
+
+            int wait = isAsync ? Math.Max(_timeout, _timeoutScript + 5000) : _timeout;
+            var r = Page("Runtime.callFunctionOn", P(
+                "functionDeclaration", CdpScripts.EXECUTE_START + script + CdpScripts.EXECUTE_END,
+                "objectId", DocumentObject(),
+                "arguments", callArgs,
+                "returnByValue", false,
+                "awaitPromise", isAsync,
+                "objectGroup", OBJECT_GROUP), wait);
+            if (r == null)
+                return null;   // interrupted by a dialog the script opened
+            ThrowOnException(r);
+            string result = (string)((Dictionary)r["result"])["objectId"];
+
+            object value = CallOn(result, "function() { return this.value; }", true);
+            var found = (Dictionary)CallOn(result, "function() { return this.elements; }", false);
+            var elementValues = new SysCollections.List<Dictionary>();
+            foreach (string obj in ArrayItems((string)found["objectId"]))
+                elementValues.Add(ElementValue(obj));
+            return RestoreElements(value, elementValues);
+        }
+
+        /// <summary>Replaces each element in the arguments by {"__sb_element": n}.</summary>
+        private object ReplaceElements(object value, SysCollections.List<string> objects) {
+            var dict = value as Dictionary;
+            if (dict != null) {
+                string id = dict.Count == 1 ? dict.Get("ELEMENT", null) as string : null;
+                if (id != null) {
+                    objects.Add(ResolveElement(id));
+                    return P("__sb_element", objects.Count - 1);
+                }
+                var copy = new Dictionary();
+                foreach (DictionaryItem item in dict)
+                    copy.Add(item.Key, ReplaceElements(item.Value, objects));
+                return copy;
+            }
+            var list = value as List;
+            if (list != null) {
+                var copy = new List();
+                foreach (object item in list)
+                    copy.Add(ReplaceElements(item, objects));
+                return copy;
+            }
+            return value;
+        }
+
+        /// <summary>Puts the elements back in place of {"__sb_element": n} in a script's result.</summary>
+        private static object RestoreElements(object value, SysCollections.List<Dictionary> elements) {
+            var dict = value as Dictionary;
+            if (dict != null) {
+                object n = dict.Count == 1 ? dict.Get("__sb_element", null) : null;
+                if (n != null)
+                    return elements[Convert.ToInt32(n, CultureInfo.InvariantCulture)];
+                foreach (DictionaryItem item in dict)
+                    item.Value = RestoreElements(item.Value, elements);
+                return dict;
+            }
+            var list = value as List;
+            if (list != null) {
+                for (int i = 0; i < list.Count; i++)
+                    list[i] = RestoreElements(list[i], elements);
+            }
+            return value;
         }
 
         /// <summary>
@@ -532,7 +970,14 @@ namespace Selenium.Core.Cdp {
             }
 
             var list = new List();
-            var props = (List)Page("Runtime.getProperties", P("objectId", result["objectId"], "ownProperties", true))["result"];
+            foreach (string obj in ArrayItems((string)result["objectId"]))
+                list.Add(ElementValue(obj));
+            return list;
+        }
+
+        /// <summary>The remote objects in a remote array, in order.</summary>
+        private SysCollections.IEnumerable<string> ArrayItems(string arrayObject) {
+            var props = (List)Page("Runtime.getProperties", P("objectId", arrayObject, "ownProperties", true))["result"];
             var byIndex = new SysCollections.SortedDictionary<int, string>();
             foreach (Dictionary prop in props) {
                 int index;
@@ -543,14 +988,39 @@ namespace Selenium.Core.Cdp {
                 if (obj != null)
                     byIndex[index] = obj;
             }
-            foreach (string obj in byIndex.Values)
-                list.Add(ElementValue(obj));
-            return list;
+            return byIndex.Values;
         }
 
         private void Click(string obj) {
-            CallOn(obj, CdpScripts.SCROLL_INTO_VIEW, true);
+            if (CallOn(obj, CdpScripts.SCROLL_INTO_VIEW, true) as string == "option") {
+                // An option of a closed drop-down has no place on the screen:
+                // chromedriver selects it with the setSelected atom instead.
+                _navigationStarted.Reset();
+                CallOn(obj, CdpScripts.SELECT_OPTION, true);
+                WaitAfterAction();
+                return;
+            }
+            double x, y;
+            ClickPoint(obj, out x, out y);
 
+            var other = CallOn(obj, CdpScripts.HIT_TEST, true, x, y) as string;
+            if (other != null) {
+                throw new WireError(13, string.Format(CultureInfo.InvariantCulture,
+                    "unknown error: Element is not clickable at point ({0}, {1}). Other element would receive the click: {2}", x, y, other));
+            }
+
+            _navigationStarted.Reset();
+            _mouseX = x;
+            _mouseY = y;
+            int mods = _keyboard.Modifiers;
+            Page("Input.dispatchMouseEvent", P("type", "mouseMoved", "x", x, "y", y, "modifiers", mods));
+            Page("Input.dispatchMouseEvent", P("type", "mousePressed", "x", x, "y", y, "modifiers", mods, "button", "left", "buttons", 1, "clickCount", 1));
+            Page("Input.dispatchMouseEvent", P("type", "mouseReleased", "x", x, "y", y, "modifiers", mods, "button", "left", "buttons", 0, "clickCount", 1));
+            WaitAfterAction();
+        }
+
+        /// <summary>The middle of the element in the top-level viewport, in whole pixels.</summary>
+        private void ClickPoint(string obj, out double x, out double y) {
             List quads;
             try {
                 quads = (List)Page("DOM.getContentQuads", P("objectId", obj))["quads"];
@@ -560,21 +1030,88 @@ namespace Selenium.Core.Cdp {
             if (quads == null || quads.Count == 0)
                 throw new WireError(11, "element not visible");
             var q = (List)quads[0];
-            double x = (D(q[0]) + D(q[2]) + D(q[4]) + D(q[6])) / 4;
-            double y = (D(q[1]) + D(q[3]) + D(q[5]) + D(q[7])) / 4;
-            x = Math.Floor(x);
-            y = Math.Floor(y);
+            x = Math.Floor((D(q[0]) + D(q[2]) + D(q[4]) + D(q[6])) / 4);
+            y = Math.Floor((D(q[1]) + D(q[3]) + D(q[5]) + D(q[7])) / 4);
+        }
 
-            var other = CallOn(obj, CdpScripts.HIT_TEST, true, x, y) as string;
-            if (other != null) {
-                throw new WireError(13, string.Format(CultureInfo.InvariantCulture,
-                    "unknown error: Element is not clickable at point ({0}, {1}). Other element would receive the click: {2}", x, y, other));
+        /// <summary>
+        /// POST /moveto: to an element (its middle, or an offset from its top
+        /// left corner), or by an offset from where the mouse is.
+        /// </summary>
+        private void MoveMouse(Dictionary p) {
+            WaitPendingNavigation();
+            string elementId = p.Get("element", null) as string;
+            object xoffset = p.Get("xoffset", null), yoffset = p.Get("yoffset", null);
+            double x, y;
+            if (elementId != null) {
+                string obj = ResolveElement(elementId);
+                CallOn(obj, CdpScripts.SCROLL_INTO_VIEW, true);
+                if (xoffset != null && yoffset != null) {
+                    var quads = (List)Page("DOM.getContentQuads", P("objectId", obj))["quads"];
+                    if (quads == null || quads.Count == 0)
+                        throw new WireError(11, "element not visible");
+                    var q = (List)quads[0];
+                    x = Math.Floor(D(q[0]) + D(xoffset));
+                    y = Math.Floor(D(q[1]) + D(yoffset));
+                } else {
+                    ClickPoint(obj, out x, out y);
+                }
+            } else {
+                x = _mouseX + (xoffset == null ? 0 : D(xoffset));
+                y = _mouseY + (yoffset == null ? 0 : D(yoffset));
             }
+            _mouseX = x;
+            _mouseY = y;
+            Page("Input.dispatchMouseEvent", P("type", "mouseMoved", "x", x, "y", y, "modifiers", _keyboard.Modifiers, "buttons", _mouseButtons));
+        }
 
+        static string ButtonName(Dictionary p, out int flag) {
+            switch (Convert.ToInt32(p.Get("button", 0))) {
+                case 1: flag = 4; return "middle";
+                case 2: flag = 2; return "right";
+                default: flag = 1; return "left";
+            }
+        }
+
+        /// <summary>POST /click (count 1) and /doubleclick (count 2) where the mouse is.</summary>
+        private void MouseClick(Dictionary p, int count) {
+            WaitPendingNavigation();
+            int flag;
+            string button = ButtonName(p, out flag);
             _navigationStarted.Reset();
-            Page("Input.dispatchMouseEvent", P("type", "mouseMoved", "x", x, "y", y));
-            Page("Input.dispatchMouseEvent", P("type", "mousePressed", "x", x, "y", y, "button", "left", "buttons", 1, "clickCount", 1));
-            Page("Input.dispatchMouseEvent", P("type", "mouseReleased", "x", x, "y", y, "button", "left", "buttons", 0, "clickCount", 1));
+            for (int n = 1; n <= count; n++) {
+                Page("Input.dispatchMouseEvent", P("type", "mousePressed", "x", _mouseX, "y", _mouseY, "modifiers", _keyboard.Modifiers,
+                    "button", button, "buttons", _mouseButtons | flag, "clickCount", n));
+                Page("Input.dispatchMouseEvent", P("type", "mouseReleased", "x", _mouseX, "y", _mouseY, "modifiers", _keyboard.Modifiers,
+                    "button", button, "buttons", _mouseButtons, "clickCount", n));
+            }
+            WaitAfterAction();
+        }
+
+        /// <summary>POST /buttondown and /buttonup where the mouse is.</summary>
+        private void MouseButton(Dictionary p, bool down) {
+            WaitPendingNavigation();
+            int flag;
+            string button = ButtonName(p, out flag);
+            _mouseButtons = down ? (_mouseButtons | flag) : (_mouseButtons & ~flag);
+            _navigationStarted.Reset();
+            Page("Input.dispatchMouseEvent", P("type", down ? "mousePressed" : "mouseReleased", "x", _mouseX, "y", _mouseY,
+                "modifiers", _keyboard.Modifiers, "button", button, "buttons", _mouseButtons, "clickCount", 1));
+            if (!down)
+                WaitAfterAction();
+        }
+
+        /// <summary>POST /keys: types into whatever has the focus; modifiers stay down.</summary>
+        private void TypeKeys(Dictionary p, bool releaseModifiers) {
+            WaitPendingNavigation();
+            var sb = new StringBuilder();
+            var keys = p.Get("value", null) as List;
+            if (keys != null) {
+                foreach (object k in keys)
+                    sb.Append(k);
+            }
+            _navigationStarted.Reset();
+            _keyboard.Type(sb.ToString(), releaseModifiers);
             WaitAfterAction();
         }
 
@@ -603,14 +1140,98 @@ namespace Selenium.Core.Cdp {
 
         #endregion
 
+        #region Cookies and storage
+
+        private string CurrentUrl() {
+            WaitPendingNavigation();
+            return Evaluate("location.href") as string ?? "";
+        }
+
+        /// <summary>The cookies visible to the current page, as chromedriver lists them.</summary>
+        private List GetCookies() {
+            var cookies = (List)Page("Network.getCookies", P("urls", new List { CurrentUrl() }))["cookies"];
+            var list = new List();
+            foreach (Dictionary c in cookies) {
+                var d = new Dictionary();
+                d.Add("name", c["name"]);
+                d.Add("value", c["value"]);
+                d.Add("path", c.Get("path", "/"));
+                d.Add("domain", c.Get("domain", ""));
+                d.Add("secure", c.Get("secure", false));
+                d.Add("httpOnly", c.Get("httpOnly", false));
+                if (!Convert.ToBoolean(c.Get("session", false)))
+                    d.Add("expiry", (long)Math.Floor(D(c.Get("expires", 0))));
+                list.Add(d);
+            }
+            return list;
+        }
+
+        private void AddCookie(Dictionary cookie) {
+            if (cookie == null)
+                throw new WireError(13, "unknown error: missing 'cookie'");
+            var prm = P("name", cookie.Get("name", "") as string ?? "", "value", cookie.Get("value", "") as string ?? "");
+            string domain = cookie.Get("domain", null) as string;
+            if (string.IsNullOrEmpty(domain))
+                prm.Add("url", CurrentUrl());
+            else
+                prm.Add("domain", domain);
+            prm.Add("path", cookie.Get("path", null) as string ?? "/");
+            if (cookie.Get("secure", null) != null)
+                prm.Add("secure", Convert.ToBoolean(cookie["secure"]));
+            if (cookie.Get("httpOnly", null) != null)
+                prm.Add("httpOnly", Convert.ToBoolean(cookie["httpOnly"]));
+            object expiry = cookie.Get("expiry", null);
+            if (expiry != null && D(expiry) > 0)
+                prm.Add("expires", D(expiry));
+            var r = Page("Network.setCookie", prm);
+            if (r != null && !Convert.ToBoolean(r.Get("success", true)))
+                throw new WireError(25, "unable to set cookie");
+        }
+
+        private void DeleteCookie(string name) {
+            Page("Network.deleteCookies", P("name", name, "url", CurrentUrl()));
+        }
+
+        /// <summary>/local_storage and /session_storage (key/{k}, size).</summary>
+        private object Storage(RequestMethod method, string storage, string[] seg, Dictionary p, string uri) {
+            WaitPendingNavigation();
+            string doc = DocumentObject();
+            string rest = string.Join("/", seg, 3, seg.Length - 3);
+            switch (method + " " + rest) {
+                case "GET ":
+                    return CallOn(doc, CdpScripts.STORAGE, true, storage, "keys", null, null);
+                case "POST ":
+                    return CallOn(doc, CdpScripts.STORAGE, true, storage, "set", p.Get("key", null), p.Get("value", null));
+                case "DELETE ":
+                    return CallOn(doc, CdpScripts.STORAGE, true, storage, "clear", null, null);
+                case "GET size":
+                    return CallOn(doc, CdpScripts.STORAGE, true, storage, "size", null, null);
+            }
+            if (rest.StartsWith("key/")) {
+                string key = Uri.UnescapeDataString(rest.Substring(4));
+                if (method == RequestMethod.GET)
+                    return CallOn(doc, CdpScripts.STORAGE, true, storage, "get", key, null);
+                if (method == RequestMethod.DELETE)
+                    return CallOn(doc, CdpScripts.STORAGE, true, storage, "remove", key, null);
+            }
+            throw Unknown(method, uri);
+        }
+
+        #endregion
+
         #region DevTools helpers
 
         private Dictionary Page(string method, Dictionary parameters) {
+            return Page(method, parameters, _timeout);
+        }
+
+        private Dictionary Page(string method, Dictionary parameters, int timeout) {
             if (_conn == null)
                 throw new WireError(6, "invalid session id");
+            RequireWindow();
             // While no dialog is open, a dialog opening ends the wait (returns null).
             WaitHandle interrupt = _dialogMessage == null ? _dialogOpened : null;
-            return _conn.Call(method, parameters, _pageSession, _timeout, interrupt);
+            return _conn.Call(method, parameters, _pageSession, timeout, interrupt);
         }
 
         private object Evaluate(string expression) {
@@ -676,6 +1297,11 @@ namespace Selenium.Core.Cdp {
 
         private static double D(object o) {
             return Convert.ToDouble(o, CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>A coordinate as a whole number. TODO(truth): chromedriver's rounding.</summary>
+        private static int Round(object o) {
+            return (int)Math.Round(D(o), MidpointRounding.AwayFromZero);
         }
 
         #endregion

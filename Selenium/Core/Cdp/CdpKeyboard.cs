@@ -29,7 +29,17 @@ namespace Selenium.Core.Cdp {
             _call = call;
         }
 
-        public void Type(string text) {
+        /// <summary>Modifiers held down, as Input.dispatchMouseEvent wants them.</summary>
+        public int Modifiers {
+            get { return _modifiers; }
+        }
+
+        /// <summary>
+        /// Types the sequence. An element's SendKeys releases the modifiers at
+        /// the end; the session's keyboard (Keyboard.KeyDown, KeyUp, SendKeys)
+        /// keeps them down until they are sent again, as chromedriver does.
+        /// </summary>
+        public void Type(string text, bool releaseModifiers = true) {
             foreach (char c in text) {
                 if (c >= '' && c <= '') {
                     TypeSpecial(c);
@@ -37,7 +47,8 @@ namespace Selenium.Core.Cdp {
                     TypeChar(c);
                 }
             }
-            ReleaseModifiers();
+            if (releaseModifiers)
+                ReleaseModifiers();
         }
 
         private void TypeSpecial(char c) {
@@ -105,6 +116,12 @@ namespace Selenium.Core.Cdp {
             else if (c == ' ') { vk = 32; code = "Space"; }
             else if (c == '\n' || c == '\r') { Press(new KeyDef("Enter", "Enter", 13, "\r")); return; }
             else if (c == '\t') { Press(new KeyDef("Tab", "Tab", 9)); return; }
+
+            // With Shift down a letter comes out in upper case, as it would from
+            // a keyboard. TODO(truth): chromedriver goes through the keyboard
+            // layout, which also shifts digits and punctuation.
+            if ((_modifiers & MOD_SHIFT) != 0 && vk >= 'A' && vk <= 'Z' && c < 128)
+                s = u.ToString();
 
             // With Control, Alt or Meta down the key is a shortcut: no text.
             bool shortcut = (_modifiers & (MOD_CTRL | MOD_ALT | MOD_META)) != 0;

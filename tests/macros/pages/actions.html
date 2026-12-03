@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>操作</title>
+<style>
+  #target, #source, #drop { display: inline-block; width: 120px; height: 40px; margin: 8px; border: 1px solid #888; }
+  #target { color: rgb(200, 0, 0); }
+</style></head>
+<body>
+<div id="target">ボタン</div>
+<p>クリック <span id="clicks">0</span> / ダブル <span id="doubles">0</span> / 右 <span id="contexts">0</span></p>
+<input id="box" type="text">
+<div id="source">つかむ</div><div id="drop">置く</div>
+<p id="dropped">まだ</p>
+<script>
+  var t = document.getElementById('target');
+  function bump(id) { var e = document.getElementById(id); e.textContent = String(Number(e.textContent) + 1); }
+  t.addEventListener('click', function() { bump('clicks'); });
+  t.addEventListener('dblclick', function() { bump('doubles'); });
+  t.addEventListener('contextmenu', function(e) { e.preventDefault(); bump('contexts'); });
+  // Drag with plain mouse events, as pages built for mouse input do.
+  var dragging = false;
+  document.getElementById('source').addEventListener('mousedown', function() { dragging = true; });
+  document.addEventListener('mouseup', function(e) {
+    if (!dragging) return;
+    dragging = false;
+    var drop = document.getElementById('drop').getBoundingClientRect();
+    if (e.clientX >= drop.left && e.clientX <= drop.right && e.clientY >= drop.top && e.clientY <= drop.bottom)
+      document.getElementById('dropped').textContent = '置いた';
+  });
+</script>
+</body></html>
