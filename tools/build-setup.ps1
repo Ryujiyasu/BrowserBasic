@@ -52,5 +52,5 @@ $defines = @()
 if ($AppVersion) { $defines += "/DAppVersion=$AppVersion" }
 & $iscc /Q "/O$([IO.Path]::GetFullPath($OutDir))" @defines "$repo\SeleniumBasicSetup.iss"
 if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
-Get-ChildItem $OutDir -Filter 'SeleniumBasic-driverless-*.exe' | Sort-Object LastWriteTime | Select-Object -Last 1 |
+Get-ChildItem $OutDir -Filter 'BrowserBasic-*.exe' | Sort-Object LastWriteTime | Select-Object -Last 1 |
     ForEach-Object { Write-Host "$($_.FullName) $($_.Length) bytes" }

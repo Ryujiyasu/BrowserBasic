@@ -109,7 +109,7 @@ SetProfile 1 / Alert 1 / Actions 1
 ## ライセンスと名前
 
 - BSD-3-Clause のまま。`LICENSE.txt` の florentbr の著作権表示は消さない。新しく書いたコードも BSD-3
-- 製品名は「Selenium」を単独で含まない別名にする（Selenium は Software Freedom Conservancy のプロジェクト名）。ただし ProgID・型ライブラリ名は互換のため変えない。名前は未決定
+- 製品名は「Selenium」を単独で含まない別名にする（Selenium は Software Freedom Conservancy のプロジェクト名）。ただし ProgID・型ライブラリ名は互換のため変えない。製品名は **BrowserBasic**（2026-12-04 決定）。インストール先フォルダは既存マクロのため `%LOCALAPPDATA%\SeleniumBasic` のまま
 - 上流（florentbr/SeleniumBasic）には PR を出さない。上流は 2016 年から止まっている
 
 ## 作業の決まり
