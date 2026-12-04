@@ -73,3 +73,28 @@ A procedure that does not return within `-TimeoutSec` (90 by default) is ended b
 **Browser processes:** the runner stops only the browser and driver processes that started during the run. Browsers that were already open are left alone.
 
 **Baseline:** run it twice, once with the released 2.0.9.0 (and a matching chromedriver) registered and once with this build. Compare the two `summary.md` files. A procedure that fails on 2.0.9.0 too says something about the example, not about BrowserBasic.
+
+## Results (2026-12-05)
+
+Excel 16, Chrome 158.0.8127.108, Edge 158.0.4370.45. BrowserBasic was installed from master f786978.
+
+| Run | Passed |
+|---|---|
+| 2.0.9.0 + chromedriver 158, Chrome | 57 of 66 |
+| BrowserBasic, Chrome | 61 of 66 |
+| BrowserBasic, Edge | 61 of 66 |
+
+No procedure that passes on 2.0.9.0 fails on BrowserBasic, in Chrome or in Edge.
+
+**Pass on BrowserBasic only (Chrome and Edge):**
+- `browsers_debug.Connect_To_Chrome`: 2.0.9.0 fails with "no such window".
+- `example_amazon.Search_Amazon`: on 2.0.9.0, Excel went away after 1.2 s (RPC server unavailable). Windows logged no crash; the cause is not known.
+- `usage_dragdrop.Perform_DragAndDrop_HTML5`: 2.0.9.0 fails with a stale element reference.
+- `usage_dragdrop.Perform_DropFile_HTML5`: 2.0.9.0 fails with "File not found".
+
+**Fail on all three, with the same error:**
+- `usage_download.Usage_Download_StaticLink`: the macro reads `navigator.userLanguage`, which only Internet Explorer has, and sends the empty value as a header (-2147012746).
+- `usage_input.Handle_TinyMCE_Simulate`: the editor body is still empty when it is compared.
+- `usage_screenshot.Take_ScreenShot_Element`: "Element outside of the screenshot."
+- `usage_screenshot.Take_ScreenShot_Desktop`: times out. The desktop screenshot does not return from a hidden Excel; why is not known.
+- `usage_wait.Should_Wait_For_Delegate`: "A function is expected" (`AddressOf` delegates).
