@@ -38,7 +38,7 @@ Debug.Print driver.Title
 driver.Quit
 ```
 
-インストーラは GitHub Actions の成果物から取得するか、`tools\build-setup.ps1` で自分でビルドできます
+インストーラは [Releases](https://github.com/Ryujiyasu/BrowserBasic/releases) から取得するか、`tools\build-setup.ps1` で自分でビルドできます
 （Visual Studio Build Tools と Inno Setup 6 が必要）。
 
 ### chromedriver 方式に戻すには
@@ -56,6 +56,24 @@ driver.Quit
 - 既に開いている Chrome への接続（`SetCapability "debuggerAddress", "127.0.0.1:9222"`）にも対応します
 - 互換の確かめ方と結果は [tests/macros/README.md](tests/macros/README.md) にあります。
   実際のマクロでよく使われる操作を VBScript / Excel マクロで再現し、元の 2.0.9.0 + chromedriver と結果を突き合わせています
+
+## SeleniumVBA との違い
+
+VBA からブラウザを動かす OSS には、ほかに [SeleniumVBA](https://github.com/GCuser99/SeleniumVBA)（GCuser99 氏）があります。
+SeleniumBasic とは別のライブラリで、目的が違います。
+
+| | BrowserBasic | SeleniumVBA |
+|---|---|---|
+| 目的 | SeleniumBasic 2.0.9.0 の既存マクロをそのまま動かす | VBA から WebDriver を使うための新しいライブラリ |
+| SeleniumBasic のマクロ | 1 行も直さずに動く（ProgID・型ライブラリ・メンバー・エラー番号が同じ） | 書き直しが必要（`WebDriver` クラスの `StartChrome` / `OpenBrowser` / `NavigateTo` など、別のオブジェクトモデル） |
+| ブラウザとのやり取り | ドライバなし。Chrome DevTools Protocol で直接 | chromedriver などの WebDriver を使う。ブラウザに合う版を自動でダウンロード |
+| 対応ブラウザ | Chrome、Edge | Chrome、Edge、Firefox |
+| 配布形態 | COM の DLL とインストーラ（管理者権限不要） | VBA ソース入りの Excel ブック / Access DB、または twinBASIC 製の ActiveX DLL |
+| 必要なもの | .NET Framework 4.8 | ブックなら追加なし（ドライバの自動取得にはインターネット接続が必要） |
+| ライセンス | BSD-3-Clause | MIT |
+
+SeleniumBasic で書いたマクロが手元にあるなら BrowserBasic を、これから新しく書くなら SeleniumVBA も選択肢です。
+SeleniumVBA には WebDriver BiDi で SPA の待ちを扱う拡張（[hanamichi77777/WebDriver-BiDi-for-SeleniumVBA](https://github.com/hanamichi77777/WebDriver-BiDi-for-SeleniumVBA)）もあります。
 
 ## 既知の制約
 
