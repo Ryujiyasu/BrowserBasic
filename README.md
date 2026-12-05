@@ -69,7 +69,7 @@ SeleniumBasic とは別のライブラリで、目的が違います。
 | ブラウザとのやり取り | ドライバなし。Chrome DevTools Protocol で直接 | chromedriver などの WebDriver を使う。ブラウザに合う版を自動でダウンロード |
 | 対応ブラウザ | Chrome、Edge | Chrome、Edge、Firefox |
 | 配布形態 | COM の DLL とインストーラ（管理者権限不要） | VBA ソース入りの Excel ブック / Access DB、または twinBASIC 製の ActiveX DLL |
-| 必要なもの | .NET Framework 4.8 | ブックなら追加なし（ドライバの自動取得にはインターネット接続が必要） |
+| 必要なもの | .NET Framework 4.8 | ブックなら追加なし。ドライバの取得にはインターネット接続が必要（取得済みならオフラインでも起動） |
 | ライセンス | BSD-3-Clause | MIT |
 
 SeleniumBasic で書いたマクロが手元にあるなら BrowserBasic を、これから新しく書くなら SeleniumVBA も選択肢です。
