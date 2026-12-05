@@ -24,11 +24,42 @@ BrowserBasic はドライバを使わないのでバージョンずれが起き�
 
 ## 使い方
 
-1. インストーラ `BrowserBasic-<版>.exe` を実行する（管理者権限は不要。自分のユーザーにだけ入ります）
-   - 同じユーザーに入っている SeleniumBasic 2.0.9.0 は自動で取り除かれます
-   - インストール先は既存の参照設定を活かすため、従来どおり `%LOCALAPPDATA%\SeleniumBasic` です
-2. Excel などの既存マクロをそのまま実行する。参照設定（Selenium Type Library）も
-   `CreateObject("Selenium.ChromeDriver")` もそのままで動きます
+### 1. インストーラを落とす
+
+[Releases](https://github.com/Ryujiyasu/BrowserBasic/releases) の最新版の **Assets** から `BrowserBasic-<版>.exe` を落とします。
+
+<img src="docs/images/install/1-download.png" alt="Releases ページの Assets。BrowserBasic-0.9.0.exe を選ぶ" width="640">
+
+### 2. インストーラを実行する
+
+管理者権限は要りません。自分のユーザーにだけ入ります。
+
+- インストーラにはまだコード署名がありません。「Windows によって PC が保護されました」と出たら、
+  「詳細情報」を押してから「実行」を押してください。
+- 同じユーザーに入っている SeleniumBasic 2.0.9.0 は、自動で取り除かれます。
+- インストール先は、既存の参照設定を活かすため、従来どおり `%LOCALAPPDATA%\SeleniumBasic` です。
+
+1. 言語を選んで「OK」
+2. 使用許諾（BSD-3-Clause）に「同意する」を選んで「次へ」
+3. コンポーネントはそのままで「次へ」
+4. 「インストール」
+5. 「完了」
+
+<p>
+<img src="docs/images/install/2-language.png" alt="言語の選択" width="300">
+<img src="docs/images/install/3-license.png" alt="使用許諾契約書の同意。同意するを選ぶ" width="400">
+<img src="docs/images/install/4-components.png" alt="コンポーネントの選択。そのまま次へ" width="400">
+<img src="docs/images/install/5-ready.png" alt="インストール準備完了。インストール先は %LOCALAPPDATA%\SeleniumBasic" width="400">
+<img src="docs/images/install/6-finish.png" alt="セットアップウィザードの完了" width="400">
+</p>
+
+### 3. 既存のマクロをそのまま実行する
+
+マクロは直しません。参照設定（Selenium Type Library）も `CreateObject("Selenium.ChromeDriver")` もそのままで動きます。
+SeleniumBasic を使っていたブックなら、VBE の「ツール」→「参照設定」で、もう Selenium Type Library に印が付いています。
+新しく書くときだけ、ここで印を付けてください。
+
+<img src="docs/images/install/7-references.png" alt="VBE の参照設定で Selenium Type Library に印が付いている" width="460">
 
 ```vba
 Dim driver As New Selenium.ChromeDriver
@@ -38,8 +69,7 @@ Debug.Print driver.Title
 driver.Quit
 ```
 
-インストーラは [Releases](https://github.com/Ryujiyasu/BrowserBasic/releases) から取得するか、`tools\build-setup.ps1` で自分でビルドできます
-（Visual Studio Build Tools と Inno Setup 6 が必要）。
+インストーラは `tools\build-setup.ps1` で自分でビルドすることもできます（Visual Studio Build Tools と Inno Setup 6 が必要）。
 
 ### chromedriver 方式に戻すには
 
@@ -69,7 +99,7 @@ SeleniumBasic とは別のライブラリで、目的が違います。
 | ブラウザとのやり取り | ドライバなし。Chrome DevTools Protocol で直接 | chromedriver などの WebDriver を使う。ブラウザに合う版を自動でダウンロード |
 | 対応ブラウザ | Chrome、Edge | Chrome、Edge、Firefox |
 | 配布形態 | COM の DLL とインストーラ（管理者権限不要） | VBA ソース入りの Excel ブック / Access DB、または twinBASIC 製の ActiveX DLL |
-| 必要なもの | .NET Framework 4.8 | ブックなら追加なし（ドライバの自動取得にはインターネット接続が必要） |
+| 必要なもの | .NET Framework 4.8 | ブックなら追加なし。ドライバの取得にはインターネット接続が必要（取得済みならオフラインでも起動） |
 | ライセンス | BSD-3-Clause | MIT |
 
 SeleniumBasic で書いたマクロが手元にあるなら BrowserBasic を、これから新しく書くなら SeleniumVBA も選択肢です。
