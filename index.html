@@ -28,6 +28,12 @@
   pre code { background: none; padding: 0; }
   li { margin: 4px 0; }
   .en { color: var(--muted); font-size: .95rem; }
+  h3 { margin-top: 28px; font-size: 1.15rem; }
+  figure { margin: 12px 0 20px; }
+  figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; align-items: start; }
+  .steps figure { margin: 0; }
   footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; padding: 20px;
            text-align: center; }
 </style>
@@ -40,7 +46,7 @@
     <p>既存の SeleniumBasic マクロを 1 行も直さずに、chromedriver なしで Chrome / Edge を動かす。</p>
     <div class="links">
       <a href="https://github.com/Ryujiyasu/BrowserBasic">GitHub で見る</a>
-      <a class="secondary" href="https://github.com/Ryujiyasu/BrowserBasic/actions">インストーラ（Actions の成果物）</a>
+      <a class="secondary" href="https://github.com/Ryujiyasu/BrowserBasic/releases">インストーラ（Releases）</a>
     </div>
   </div>
 </header>
@@ -68,23 +74,39 @@ Protocol. Same ProgIDs, type library and error numbers; requires .NET Framework 
 <p>BrowserBasic はドライバを使わないのでバージョンずれが起きず、.NET Framework 4.8（Windows 10 1903 以降は標準搭載）で動きます。</p>
 
 <h2>使い方</h2>
-<ol>
-  <li>インストーラ <code>BrowserBasic-&lt;版&gt;.exe</code> を実行する（管理者権限は不要。自分のユーザーにだけ入ります）
-    <ul>
-      <li>同じユーザーに入っている SeleniumBasic 2.0.9.0 は自動で取り除かれます</li>
-      <li>インストール先は既存の参照設定を活かすため、従来どおり <code>%LOCALAPPDATA%\SeleniumBasic</code> です</li>
-    </ul>
-  </li>
-  <li>Excel などの既存マクロをそのまま実行する。参照設定（Selenium Type Library）も
-      <code>CreateObject("Selenium.ChromeDriver")</code> もそのままで動きます</li>
-</ol>
+
+<h3>1. インストーラを落とす</h3>
+<p><a href="https://github.com/Ryujiyasu/BrowserBasic/releases">Releases</a> の最新版の <strong>Assets</strong> から
+<code>BrowserBasic-&lt;版&gt;.exe</code> を落とします。</p>
+<figure><a href="images/install/1-download.png"><img src="images/install/1-download.png" width="640" alt="Releases ページの Assets。BrowserBasic-0.9.0.exe を選ぶ"></a></figure>
+
+<h3>2. インストーラを実行する</h3>
+<p>管理者権限は要りません。自分のユーザーにだけ入ります。</p>
+<ul>
+  <li>インストーラにはまだコード署名がありません。「Windows によって PC が保護されました」と出たら、
+      「詳細情報」を押してから「実行」を押してください。</li>
+  <li>同じユーザーに入っている SeleniumBasic 2.0.9.0 は、自動で取り除かれます。</li>
+  <li>インストール先は、既存の参照設定を活かすため、従来どおり <code>%LOCALAPPDATA%\SeleniumBasic</code> です。</li>
+</ul>
+<div class="steps">
+  <figure><a href="images/install/2-language.png"><img src="images/install/2-language.png" width="354" alt="言語の選択"></a><figcaption>① 言語を選んで「OK」</figcaption></figure>
+  <figure><a href="images/install/3-license.png"><img src="images/install/3-license.png" width="591" alt="使用許諾契約書の同意"></a><figcaption>② 使用許諾（BSD-3-Clause）に「同意する」を選んで「次へ」</figcaption></figure>
+  <figure><a href="images/install/4-components.png"><img src="images/install/4-components.png" width="594" alt="コンポーネントの選択"></a><figcaption>③ コンポーネントはそのままで「次へ」</figcaption></figure>
+  <figure><a href="images/install/5-ready.png"><img src="images/install/5-ready.png" width="593" alt="インストール準備完了"></a><figcaption>④ 「インストール」</figcaption></figure>
+  <figure><a href="images/install/6-finish.png"><img src="images/install/6-finish.png" width="594" alt="セットアップウィザードの完了"></a><figcaption>⑤ 「完了」</figcaption></figure>
+</div>
+
+<h3>3. 既存のマクロをそのまま実行する</h3>
+<p>マクロは直しません。参照設定（Selenium Type Library）も <code>CreateObject("Selenium.ChromeDriver")</code> もそのままで動きます。
+SeleniumBasic を使っていたブックなら、VBE の「ツール」→「参照設定」で、もう Selenium Type Library に印が付いています。
+新しく書くときだけ、ここで印を付けてください。</p>
+<figure><a href="images/install/7-references.png"><img src="images/install/7-references.png" width="455" alt="VBE の参照設定で Selenium Type Library に印が付いている"></a></figure>
 <pre><code>Dim driver As New Selenium.ChromeDriver
 driver.Start "chrome"
 driver.Get "https://example.com/"
 Debug.Print driver.Title
 driver.Quit</code></pre>
-<p>インストーラは <a href="https://github.com/Ryujiyasu/BrowserBasic/actions">GitHub Actions の成果物</a>から取得するか、
-<code>tools\build-setup.ps1</code> で自分でビルドできます（Visual Studio Build Tools と Inno Setup 6 が必要）。</p>
+<p>インストーラは <code>tools\build-setup.ps1</code> で自分でビルドすることもできます（Visual Studio Build Tools と Inno Setup 6 が必要）。</p>
 
 <h2>chromedriver 方式に戻すには</h2>
 <p>環境変数 <code>SELENIUMBASIC_DRIVER=chromedriver</code> を設定すると、すべてのマクロが従来のドライバ方式で動きます
