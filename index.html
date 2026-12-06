@@ -34,6 +34,11 @@
   figcaption { color: var(--muted); font-size: .9rem; margin-top: 4px; }
   .steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; align-items: start; }
   .steps figure { margin: 0; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; line-height: 1.6; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  thead th { background: var(--bg-soft); }
+  tbody th { background: var(--bg-soft); width: 8.5em; font-weight: 600; }
   footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; padding: 20px;
            text-align: center; }
 </style>
@@ -120,6 +125,27 @@ driver.Quit</code></pre>
   <li>互換の確かめ方と結果は <a href="https://github.com/Ryujiyasu/BrowserBasic/blob/master/tests/macros/README.md">tests/macros/README.md</a> にあります。
       実際のマクロでよく使われる操作を VBScript / Excel マクロで再現し、元の 2.0.9.0 + chromedriver と結果を突き合わせています</li>
 </ul>
+
+<h2>SeleniumVBA との違い</h2>
+<p>VBA からブラウザを動かす OSS には、ほかに <a href="https://github.com/GCuser99/SeleniumVBA">SeleniumVBA</a>（GCuser99 氏）があります。
+SeleniumBasic とは別のライブラリで、目的が違います。</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th></th><th>BrowserBasic</th><th>SeleniumVBA</th></tr></thead>
+  <tbody>
+    <tr><th>目的</th><td>SeleniumBasic 2.0.9.0 の既存マクロをそのまま動かす</td><td>VBA から WebDriver を使うための新しいライブラリ</td></tr>
+    <tr><th>SeleniumBasic のマクロ</th><td>1 行も直さずに動く（ProgID・型ライブラリ・メンバー・エラー番号が同じ）</td><td>書き直しが必要（<code>WebDriver</code> クラスの <code>StartChrome</code> / <code>OpenBrowser</code> / <code>NavigateTo</code> など、別のオブジェクトモデル）</td></tr>
+    <tr><th>ブラウザとのやり取り</th><td>ドライバなし。Chrome DevTools Protocol で直接</td><td>chromedriver などの WebDriver を使う。ブラウザに合う版を自動でダウンロード</td></tr>
+    <tr><th>対応ブラウザ</th><td>Chrome、Edge</td><td>Chrome、Edge、Firefox</td></tr>
+    <tr><th>配布形態</th><td>COM の DLL とインストーラ（管理者権限不要）</td><td>VBA ソース入りの Excel ブック / Access DB、または twinBASIC 製の ActiveX DLL</td></tr>
+    <tr><th>必要なもの</th><td>.NET Framework 4.8</td><td>ブックなら追加なし。ドライバの取得にはインターネット接続が必要（取得済みならオフラインでも起動）</td></tr>
+    <tr><th>ライセンス</th><td>BSD-3-Clause</td><td>MIT</td></tr>
+  </tbody>
+</table>
+</div>
+<p>SeleniumBasic で書いたマクロが手元にあるなら BrowserBasic を、これから新しく書くなら SeleniumVBA も選択肢です。
+SeleniumVBA には WebDriver BiDi で SPA の待ちを扱う拡張
+（<a href="https://github.com/hanamichi77777/WebDriver-BiDi-for-SeleniumVBA">hanamichi77777/WebDriver-BiDi-for-SeleniumVBA</a>）もあります。</p>
 
 <h2>既知の制約</h2>
 <ul>
