@@ -30,6 +30,11 @@ BrowserBasic はドライバを使わないのでバージョンずれが起き�
 
 <img src="docs/images/install/1-download.png" alt="Releases ページの Assets。BrowserBasic-0.9.0.exe を選ぶ" width="640">
 
+インストーラにはまだコード署名がないため、Edge では「一般的にダウンロードされていません」と出て、保存が止まることがあります。
+ダウンロード一覧で「…」→「保存」を押し、次の画面で「削除」の横の ∨ →「保持する」を選んでください。
+
+<img src="docs/images/install/8a-edge-save.png" alt="Edge のダウンロード一覧。「…」メニューの「保存」" width="497"> <img src="docs/images/install/8b-edge-keep.png" alt="Edge の確認画面。「削除」の横の ∨ から「保持する」" width="348">
+
 ### 2. インストーラを実行する
 
 管理者権限は要りません。自分のユーザーにだけ入ります。
